@@ -218,6 +218,21 @@ func _build_car_visuals() -> void:
 			hub_mat.roughness = 0.18
 			hub.material_override = hub_mat
 			rolling_node.add_child(hub)
+			# Raios metálicos simples deixam as rodas mais definidas sem usar texturas pesadas.
+			var spoke_material := StandardMaterial3D.new()
+			spoke_material.albedo_color = Color(0.72, 0.75, 0.79)
+			spoke_material.metallic = 0.92
+			spoke_material.roughness = 0.2
+			for spoke_index in range(5):
+				var angle := TAU * float(spoke_index) / 5.0
+				var spoke := MeshInstance3D.new()
+				var spoke_mesh := BoxMesh.new()
+				spoke_mesh.size = Vector3(0.045, wheel_radius * 0.68, 0.055)
+				spoke.mesh = spoke_mesh
+				spoke.position = Vector3(signf(x) * 0.17, cos(angle) * wheel_radius * 0.22, sin(angle) * wheel_radius * 0.22)
+				spoke.rotation.x = angle
+				spoke.material_override = spoke_material
+				rolling_node.add_child(spoke)
 			_wheel_pivots.append(pivot)
 			_wheel_roll_nodes.append(rolling_node)
 
