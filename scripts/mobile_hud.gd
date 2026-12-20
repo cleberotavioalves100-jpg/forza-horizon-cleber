@@ -3,6 +3,7 @@ extends Control
 var car: CharacterBody3D
 var speed_label: Label
 var gear_label: Label
+var transmission_hud_button: Button
 var rpm_label: Label
 var car_label: Label
 var menu_panel: PanelContainer
@@ -30,6 +31,7 @@ func _ready() -> void:
 func set_car(value: CharacterBody3D) -> void:
 	car = value
 	_update_car_label()
+	_update_transmission_hud_button()
 
 func _process(delta: float) -> void:
 	if _garage_open and car != null:
@@ -115,6 +117,14 @@ func _build_hud() -> void:
 	respawn_button.size = Vector2(150, 44)
 	respawn_button.pressed.connect(_respawn_car)
 	add_child(respawn_button)
+
+	transmission_hud_button = Button.new()
+	transmission_hud_button.name = "TransmissionHudButton"
+	transmission_hud_button.position = Vector2(20, 72)
+	transmission_hud_button.size = Vector2(190, 40)
+	transmission_hud_button.pressed.connect(_toggle_transmission)
+	add_child(transmission_hud_button)
+	_update_transmission_hud_button()
 
 	if DisplayServer.is_touchscreen_available():
 		_add_hold_button("◀", "steer_left", Vector2(24, -116), Vector2(92, 92), true)
@@ -344,9 +354,16 @@ func _toggle_transmission() -> void:
 		return
 	var enabled: bool = not bool(car.get("manual_transmission"))
 	car.call("set_manual_transmission", enabled)
+	_update_transmission_hud_button()
 	var button := garage_panel.find_child("TransmissionMode", true, false) as Button
 	if button != null:
 		button.text = "CÂMBIO: MANUAL" if enabled else "CÂMBIO: AUTOMÁTICO"
+
+func _update_transmission_hud_button() -> void:
+	if transmission_hud_button == null:
+		return
+	var is_manual: bool = car != null and bool(car.get("manual_transmission"))
+	transmission_hud_button.text = "CÂMBIO: MANUAL" if is_manual else "CÂMBIO: AUTOMÁTICO"
 
 func _add_hold_button(caption: String, action: String, offset: Vector2, dimensions: Vector2, left_side: bool) -> void:
 	var button := Button.new()
