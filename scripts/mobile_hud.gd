@@ -41,7 +41,11 @@ func _process(delta: float) -> void:
 	if car != null and speed_label != null:
 		var current_speed: float = float(car.get("speed_label_value"))
 		speed_label.text = "%03d km/h" % int(current_speed)
-		gear_label.text = "MARCHA  R" if int(car.get("current_gear")) < 0 else "MARCHA  %d" % int(car.get("current_gear"))
+		if int(car.get("current_gear")) < 0:
+			gear_label.text = "MARCHA  R"
+		else:
+			var gearbox_prefix: String = "M" if bool(car.get("manual_transmission")) else "A"
+			gear_label.text = "MARCHA  %s%d" % [gearbox_prefix, int(car.get("current_gear"))]
 		var rpm_value: int = int(car.get("engine_rpm_value"))
 		rpm_label.text = "%04d RPM" % rpm_value
 	if Input.is_action_just_pressed("ui_cancel"):
@@ -204,7 +208,7 @@ func _build_garage() -> void:
 	heading.add_theme_font_size_override("font_size", 21)
 	layout.add_child(heading)
 	var hint := Label.new()
-	hint.text = "Escolha seu carro e configure o câmbio."
+	hint.text = "Escolha seu carro. No manual: E sobe, Q reduz (L1/R1 no controle)."
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(hint)
 	var transmission_button := Button.new()
@@ -238,6 +242,9 @@ func _open_garage() -> void:
 	var preview_camera = car.get("camera")
 	if preview_camera != null:
 		_saved_camera_position = preview_camera.global_position
+	var transmission_button := garage_panel.find_child("TransmissionMode", true, false) as Button
+	if transmission_button != null:
+		transmission_button.text = "CÂMBIO: MANUAL" if bool(car.get("manual_transmission")) else "CÂMBIO: AUTOMÁTICO"
 	car.set("speed", 0.0)
 	car.global_position = Vector3(0, 1.1, 30)
 	car.global_rotation = Vector3.ZERO
