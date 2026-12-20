@@ -271,6 +271,8 @@ func _build_car_visuals() -> void:
 func _add_realism_details() -> void:
 	# Detalhes leves e compartilhados pelos 12 carros, sem alterar a pintura.
 	var dark_trim := Color(0.025, 0.03, 0.035)
+	var dark_trim_material := StandardMaterial3D.new()
+	dark_trim_material.albedo_color = dark_trim
 	var glass_color := Color(0.025, 0.075, 0.095)
 	var chrome_color := Color(0.48, 0.52, 0.56)
 	for side in [-1.0, 1.0]:
@@ -278,7 +280,7 @@ func _add_realism_details() -> void:
 		_add_box(Vector3(0.045, 0.32, 0.48), Vector3(side * 0.755, 1.21, 0.34), glass_color)
 		_add_box(Vector3(0.025, 0.42, 1.48), Vector3(side * 0.965, 0.69, 0.02), dark_trim)
 		_add_box(Vector3(0.055, 0.045, 0.22), Vector3(side * 0.985, 0.86, 0.42), chrome_color)
-		_add_ellipsoid(Vector3(side * 1.02, 1.10, -0.78), Vector3(0.18, 0.09, 0.22), dark_trim)
+		_add_ellipsoid(Vector3(side * 1.02, 1.10, -0.78), Vector3(0.18, 0.09, 0.22), dark_trim_material)
 		_add_box(Vector3(0.045, 0.10, 0.12), Vector3(side * 1.00, 1.08, -0.78), chrome_color)
 	# Grade dianteira em lâminas, acabamento inferior e difusor.
 	for y_offset in [0.52, 0.58, 0.64]:
