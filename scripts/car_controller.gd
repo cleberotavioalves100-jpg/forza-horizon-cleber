@@ -18,7 +18,7 @@ var _engine_phase: float = 0.0
 var _engine_secondary_phase: float = 0.0
 var _engine_time: float = 0.0
 var _rumble_timer: float = 0.0
-var camera_distance_mode: int = 1
+var camera_distance_mode: int = 2
 var current_gear: int = 1
 var manual_transmission: bool = false
 var engine_rpm_value: int = 850
@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
 
 func set_car_style(style_index: int) -> void:
 	selected_car = clampi(style_index, 0, 11)
-	var top_speeds: Array[float] = [83.333, 72.0, 43.0, 66.0, 58.0, 76.0, 52.0, 88.0, 48.0, 79.0, 91.0, 78.0]
+	var top_speeds: Array[float] = [83.333, 72.0, 43.0, 66.0, 58.0, 76.0, 52.0, 88.0, 48.0, 79.0, 89.0, 86.0]
 	var accelerations: Array[float] = [35.0, 29.0, 22.0, 27.0, 24.0, 31.0, 23.0, 38.0, 20.0, 33.0, 39.0, 34.0]
 	var steering_values: Array[float] = [1.75, 1.65, 1.95, 1.58, 1.72, 1.82, 1.48, 1.90, 1.62, 1.78, 1.88, 1.48]
 	max_speed = top_speeds[selected_car]
