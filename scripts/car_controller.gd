@@ -451,7 +451,7 @@ func _update_controller_rumble(delta: float) -> void:
 		for device in Input.get_connected_joypads():
 			Input.stop_joy_vibration(device)
 		return
-	var intensity: float = lerpf(0.08, 0.85, speed_factor)
+	var intensity: float = lerpf(0.08, 0.85, speed_factor) * 0.90 # Reduz 10% da vibração em toda a faixa de velocidade.
 	for device in Input.get_connected_joypads():
 		Input.start_joy_vibration(device, intensity * 0.45, intensity, 0.18)
 
