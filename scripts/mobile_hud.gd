@@ -47,11 +47,12 @@ func _build_hud() -> void:
 	_add_car_button("CARRO 2", 1, Vector2(-55, 58))
 	_add_car_button("CARRO 3", 2, Vector2(55, 58))
 
-	_add_hold_button("◀", "steer_left", Vector2(24, -116), Vector2(92, 92), true)
-	_add_hold_button("▶", "steer_right", Vector2(124, -116), Vector2(92, 92), true)
-	_add_hold_button("FREIO", "brake", Vector2(-220, -116), Vector2(92, 92), false)
-	_add_hold_button("ACELERAR", "accelerate", Vector2(-116, -116), Vector2(108, 92), false)
-	_add_hold_button("HAND", "handbrake", Vector2(-116, -220), Vector2(108, 78), false)
+	if DisplayServer.is_touchscreen_available():
+		_add_hold_button("◀", "steer_left", Vector2(24, -116), Vector2(92, 92), true)
+		_add_hold_button("▶", "steer_right", Vector2(124, -116), Vector2(92, 92), true)
+		_add_hold_button("FREIO", "brake", Vector2(-220, -116), Vector2(92, 92), false)
+		_add_hold_button("ACELERAR", "accelerate", Vector2(-116, -116), Vector2(108, 92), false)
+		_add_hold_button("HAND", "handbrake", Vector2(-116, -220), Vector2(108, 78), false)
 
 func _add_car_button(caption: String, style_index: int, offset: Vector2) -> void:
 	var button := Button.new()
