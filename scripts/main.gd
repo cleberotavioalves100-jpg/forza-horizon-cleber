@@ -3,6 +3,7 @@ extends Node3D
 const CarController = preload("res://scripts/car_controller.gd")
 const MobileHud = preload("res://scripts/mobile_hud.gd")
 const WorldRegions = preload("res://scripts/world_regions.gd")
+const MissionManager = preload("res://scripts/mission_manager.gd")
 
 var _generated_world: Node3D
 var _npcs: Array[Node3D] = []
@@ -27,6 +28,10 @@ func _ready() -> void:
 	var mobile_hud = MobileHud.new()
 	hud.add_child(mobile_hud)
 	mobile_hud.set_car(car)
+	var missions = MissionManager.new()
+	missions.name = "MissionManager"
+	add_child(missions)
+	missions.set_player(car)
 
 func _setup_input() -> void:
 	_add_key_action("accelerate", [KEY_W, KEY_UP])
