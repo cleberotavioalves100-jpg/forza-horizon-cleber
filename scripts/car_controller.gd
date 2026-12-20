@@ -1,8 +1,8 @@
 extends CharacterBody3D
 
-@export var acceleration: float = 22.0
+@export var acceleration: float = 35.0
 @export var reverse_acceleration: float = 11.0
-@export var max_speed: float = 42.0
+@export var max_speed: float = 83.333
 @export var reverse_speed: float = 12.0
 @export var steering_speed: float = 1.65
 @export var drag: float = 8.0
