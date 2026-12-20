@@ -56,6 +56,7 @@ func _add_key_action(action: String, keys: Array) -> void:
 			InputMap.action_add_event(action, event)
 
 func apply_settings(new_graphics: int, new_world_size: int, new_npc_count: int, new_camera_distance: int = 1) -> void:
+	var rebuild_world: bool = graphics_quality != clampi(new_graphics, 0, 2) or world_size != clampi(new_world_size, 0, 2) or npc_count != clampi(new_npc_count, 0, 10)
 	graphics_quality = clampi(new_graphics, 0, 2)
 	world_size = clampi(new_world_size, 0, 2)
 	npc_count = clampi(new_npc_count, 0, 10)
@@ -63,7 +64,9 @@ func apply_settings(new_graphics: int, new_world_size: int, new_npc_count: int, 
 	var car = get_node_or_null("PlayerCar")
 	if car != null and car.has_method("set_camera_distance"):
 		car.call("set_camera_distance", camera_distance)
-	_build_world()
+	# Changing only the camera no longer rebuilds the entire map.
+	if rebuild_world:
+		_build_world()
 
 func _build_world() -> void:
 	if _generated_world != null and is_instance_valid(_generated_world):
