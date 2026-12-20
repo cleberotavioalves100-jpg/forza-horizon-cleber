@@ -22,13 +22,28 @@ static func _box(parent: Node3D, name: String, pos: Vector3, dims: Vector3, colo
 
 static func _add_coast(parent: Node3D, extent: float) -> void:
 	var water_x := extent * 0.70
-	_box(parent, "CoastalWater", Vector3(water_x + (extent - water_x) * 0.5, -0.025, 40.0), Vector3((extent - water_x) + 12.0, 0.04, extent * 1.55), Color(0.035, 0.34, 0.55))
+	var water := _box(parent, "CoastalWater", Vector3(water_x + (extent - water_x) * 0.5, -0.025, 40.0), Vector3((extent - water_x) + 12.0, 0.04, extent * 1.55), Color(0.035, 0.34, 0.55))
+	var water_material := StandardMaterial3D.new()
+	water_material.albedo_color = Color(0.025, 0.25, 0.43)
+	water_material.metallic = 0.18
+	water_material.roughness = 0.22
+	water.material_override = water_material
 	_box(parent, "SandyShore", Vector3(water_x - 7.0, 0.005, 40.0), Vector3(14.0, 0.06, extent * 1.55), Color(0.76, 0.66, 0.43))
+	_box(parent, "WetSandLine", Vector3(water_x - 0.8, 0.042, 40.0), Vector3(1.2, 0.025, extent * 1.52), Color(0.48, 0.48, 0.38))
+	# Pequeno píer com tábuas simples, sem texturas pesadas.
+	_box(parent, "MarinaPier", Vector3(water_x + 9.0, 0.20, 40.0), Vector3(22.0, 0.28, 5.0), Color(0.34, 0.22, 0.13))
+	for plank in range(10):
+		_box(parent, "PierPlank_%d" % plank, Vector3(water_x + 9.0, 0.36, 37.8 + float(plank) * 0.48), Vector3(21.5, 0.035, 0.055), Color(0.52, 0.36, 0.22))
+	for support in [-8.0, 0.0, 8.0]:
+		_box(parent, "PierSupport_%d" % int(support), Vector3(water_x + 1.0 + support, -0.45, 40.0), Vector3(0.28, 1.2, 0.28), Color(0.20, 0.14, 0.09))
 	# Small marina buildings on the land side of the coast.
 	for i in range(3):
 		var z := -105.0 + float(i) * 95.0
 		_box(parent, "MarinaBuilding_%d" % i, Vector3(water_x - 42.0, 3.0, z), Vector3(18.0, 6.0, 15.0), [Color(0.83, 0.78, 0.65), Color(0.72, 0.75, 0.77), Color(0.86, 0.82, 0.70)][i])
 		_box(parent, "MarinaRoof_%d" % i, Vector3(water_x - 42.0, 6.7, z), Vector3(19.0, 1.2, 16.0), Color(0.48, 0.18, 0.12))
+		_box(parent, "MarinaWindow_%d" % i, Vector3(water_x - 42.0, 3.2, z - 7.62), Vector3(10.0, 2.6, 0.12), Color(0.035, 0.12, 0.17))
+		_box(parent, "MarinaWindowFrame_%d" % i, Vector3(water_x - 42.0, 3.2, z - 7.72), Vector3(10.5, 2.9, 0.08), Color(0.88, 0.84, 0.73))
+		_box(parent, "MarinaAwning_%d" % i, Vector3(water_x - 42.0, 1.5, z - 8.2), Vector3(12.0, 0.18, 2.0), Color(0.72, 0.22, 0.12))
 
 static func _add_village(parent: Node3D) -> void:
 	_box(parent, "VillageAccessRoad", Vector3(190, 0.08, -205), Vector3(150, 0.14, 16), Color(0.105, 0.11, 0.12))
@@ -57,3 +72,9 @@ static func _add_festival(parent: Node3D) -> void:
 	_box(parent, "FestivalArchTop", Vector3(-225, 9.0, -205), Vector3(34, 2.0, 2.0), Color(0.05, 0.55, 0.78))
 	_box(parent, "FestivalArchLeft", Vector3(-241, 4.5, -205), Vector3(2.0, 9.0, 2.0), Color(0.05, 0.55, 0.78))
 	_box(parent, "FestivalArchRight", Vector3(-209, 4.5, -205), Vector3(2.0, 9.0, 2.0), Color(0.05, 0.55, 0.78))
+	# Painel de palco e pequenas torres laterais para dar escala ao festival.
+	_box(parent, "FestivalStageScreen", Vector3(-225, 3.0, -233.7), Vector3(18.0, 2.4, 0.18), Color(0.025, 0.06, 0.09))
+	_box(parent, "FestivalStageTrim", Vector3(-225, 0.0, -233.5), Vector3(44.0, 0.35, 8.5), Color(0.035, 0.04, 0.05))
+	for side in [-1.0, 1.0]:
+		_box(parent, "FestivalTower_%d" % int(side), Vector3(-225.0 + side * 25.0, 4.0, -238.0), Vector3(3.0, 8.0, 3.0), Color(0.08, 0.10, 0.14))
+		_box(parent, "FestivalBanner_%d" % int(side), Vector3(-225.0 + side * 25.0, 6.0, -236.35), Vector3(2.2, 2.8, 0.08), Color(0.04, 0.42, 0.62))
