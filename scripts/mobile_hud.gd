@@ -153,6 +153,8 @@ func _build_hud() -> void:
 		_add_hold_button("FREIO", "brake", Vector2(-220, -116), Vector2(92, 92), false)
 		_add_hold_button("ACELERAR", "accelerate", Vector2(-116, -116), Vector2(108, 92), false)
 		_add_hold_button("HAND", "handbrake", Vector2(-116, -220), Vector2(108, 78), false)
+		_add_hold_button("− MARCHA", "shift_down", Vector2(-220, -220), Vector2(92, 68), false)
+		_add_hold_button("+ MARCHA", "shift_up", Vector2(-116, -310), Vector2(108, 68), false)
 
 func _build_menu() -> void:
 	menu_panel = PanelContainer.new()
