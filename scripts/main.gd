@@ -2,6 +2,7 @@ extends Node3D
 
 const CarController = preload("res://scripts/car_controller.gd")
 const MobileHud = preload("res://scripts/mobile_hud.gd")
+const WorldRegions = preload("res://scripts/world_regions.gd")
 
 var _generated_world: Node3D
 var _npcs: Array[Node3D] = []
@@ -127,6 +128,7 @@ func _build_world() -> void:
 		_add_tree(300.0, float(z))
 
 	_add_field_vegetation(extent)
+	WorldRegions.build(_generated_world, extent)
 
 	_add_map_fences(extent)
 
