@@ -8,6 +8,7 @@ var settings_panel: PanelContainer
 var graphics_option: OptionButton
 var world_option: OptionButton
 var npc_option: OptionButton
+var camera_option: OptionButton
 var _menu_open: bool = false
 
 func _ready() -> void:
@@ -130,6 +131,14 @@ func _build_settings() -> void:
 	npc_option.select(1)
 	layout.add_child(npc_option)
 
+	layout.add_child(_make_label("Distância da câmera"))
+	camera_option = OptionButton.new()
+	camera_option.add_item("Próxima", 0)
+	camera_option.add_item("Média", 1)
+	camera_option.add_item("Distante", 2)
+	camera_option.select(1)
+	layout.add_child(camera_option)
+
 	var apply_button := Button.new()
 	apply_button.text = "APLICAR"
 	apply_button.pressed.connect(_apply_settings)
@@ -174,7 +183,7 @@ func _back_to_menu() -> void:
 func _apply_settings() -> void:
 	var main_scene := get_tree().current_scene
 	if main_scene != null and main_scene.has_method("apply_settings"):
-		main_scene.call("apply_settings", graphics_option.get_selected_id(), world_option.get_selected_id(), npc_option.get_selected_id())
+		main_scene.call("apply_settings", graphics_option.get_selected_id(), world_option.get_selected_id(), npc_option.get_selected_id(), camera_option.get_selected_id())
 	_back_to_menu()
 
 func _quit_game() -> void:
