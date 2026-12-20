@@ -18,6 +18,10 @@ var _engine_phase: float = 0.0
 var _engine_time: float = 0.0
 var _rumble_timer: float = 0.0
 var camera_distance_mode: int = 1
+var current_gear: int = 1
+var _wheel_pivots: Array[Node3D] = []
+var _wheel_roll_nodes: Array[Node3D] = []
+var _wheel_roll: float = 0.0
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
@@ -58,6 +62,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -0.5
 	move_and_slide()
 	speed_label_value = abs(speed) * 3.6
+	_update_gear_and_wheels(delta, steering)
 	_update_camera(delta)
 	_update_controller_rumble(delta)
 
@@ -68,8 +73,8 @@ func set_car_style(style_index: int) -> void:
 	selected_car = clampi(style_index, 0, 2)
 	match selected_car:
 		0:
-			max_speed = 48.0
-			acceleration = 24.0
+			max_speed = 83.333
+			acceleration = 35.0
 			steering_speed = 1.75
 		1:
 			max_speed = 36.0
@@ -97,6 +102,8 @@ func _build_car() -> void:
 func _build_car_visuals() -> void:
 	for child in _visual_root.get_children():
 		child.queue_free()
+	_wheel_pivots.clear()
+	_wheel_roll_nodes.clear()
 
 	var body_size := Vector3(1.9, 0.58, 3.8)
 	var cabin_size := Vector3(1.42, 0.66, 1.72)
@@ -142,37 +149,58 @@ func _build_car_visuals() -> void:
 		_add_box(Vector3(0.08, 0.16, 2.25), Vector3(x, 0.43, 0.0), Color(0.10, 0.10, 0.11))
 		_add_ellipsoid(Vector3(x * 0.98, 1.10, -0.72), Vector3(0.16, 0.10, 0.22), paint)
 		for z in [-1.25, 1.25]:
+			var pivot := Node3D.new()
+			pivot.position = Vector3(x, wheel_radius, z)
+			_visual_root.add_child(pivot)
+			var rolling_node := Node3D.new()
+			pivot.add_child(rolling_node)
 			var wheel := MeshInstance3D.new()
 			var cylinder := CylinderMesh.new()
 			cylinder.top_radius = wheel_radius
 			cylinder.bottom_radius = wheel_radius
 			cylinder.height = 0.30
 			wheel.mesh = cylinder
-			wheel.position = Vector3(x, wheel_radius, z)
 			wheel.rotation_degrees.z = 90
 			var rubber := StandardMaterial3D.new()
 			rubber.albedo_color = Color(0.025, 0.025, 0.03)
 			rubber.roughness = 0.95
 			wheel.material_override = rubber
-			_visual_root.add_child(wheel)
+			rolling_node.add_child(wheel)
 			var hub := MeshInstance3D.new()
 			var hub_mesh := CylinderMesh.new()
 			hub_mesh.top_radius = wheel_radius * 0.48
 			hub_mesh.bottom_radius = wheel_radius * 0.48
 			hub_mesh.height = 0.315
 			hub.mesh = hub_mesh
-			hub.position = Vector3(x * 1.01, wheel_radius, z)
+			hub.position.x = 0.015
 			hub.rotation_degrees.z = 90
 			var hub_mat := StandardMaterial3D.new()
 			hub_mat.albedo_color = Color(0.62, 0.65, 0.70)
 			hub_mat.metallic = 0.9
 			hub_mat.roughness = 0.18
 			hub.material_override = hub_mat
-			_visual_root.add_child(hub)
+			rolling_node.add_child(hub)
+			_wheel_pivots.append(pivot)
+			_wheel_roll_nodes.append(rolling_node)
 
 	for x in [-0.62, 0.62]:
 		_add_box(Vector3(0.32, 0.12, 0.045), Vector3(x, 0.72, -1.94), Color(1.0, 0.94, 0.76), true)
 		_add_box(Vector3(0.28, 0.12, 0.045), Vector3(x, 0.68, 1.94), Color(0.8, 0.025, 0.02), true)
+
+
+func _update_gear_and_wheels(delta: float, steering: float) -> void:
+	var kmh: float = abs(speed) * 3.6
+	if speed < -0.5:
+		current_gear = -1
+	elif kmh < 8.0:
+		current_gear = 1
+	else:
+		current_gear = clampi(int(kmh / 48.0) + 1, 1, 6)
+	_wheel_roll += (speed / 0.42) * delta
+	for i in range(_wheel_pivots.size()):
+		var front_wheel: bool = i % 2 == 0
+		_wheel_pivots[i].rotation.y = -steering * 0.48 if front_wheel else 0.0
+		_wheel_roll_nodes[i].rotation.x = _wheel_roll
 
 func _add_ellipsoid(at: Vector3, dimensions: Vector3, material: Material) -> void:
 	var part := MeshInstance3D.new()
