@@ -138,6 +138,10 @@ func _build_world() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.62, 0.68, 0.78)
 	environment.ambient_light_energy = 0.65
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.fog_enabled = graphics_quality >= 1
+	environment.fog_light_color = Color(0.66, 0.75, 0.82)
+	environment.fog_density = 0.0012 if graphics_quality == 2 else 0.0007
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	world_env.environment = environment
 	_generated_world.add_child(world_env)
@@ -280,40 +284,67 @@ func _add_road_segment(at: Vector3, dimensions: Vector3) -> void:
 	_generated_world.add_child(road)
 
 func _add_road_markings() -> void:
+	var white := StandardMaterial3D.new()
+	white.albedo_color = Color(0.88, 0.89, 0.84)
+	white.roughness = 0.72
+	var yellow := StandardMaterial3D.new()
+	yellow.albedo_color = Color(0.95, 0.72, 0.12)
+	yellow.roughness = 0.72
+	# Faixas contínuas nas bordas e linha central tracejada na avenida principal.
+	for side in [-1.0, 1.0]:
+		var edge := MeshInstance3D.new()
+		var edge_mesh := BoxMesh.new()
+		edge_mesh.size = Vector3(0.16, 0.035, 420.0)
+		edge.mesh = edge_mesh
+		edge.position = Vector3(side * 14.7, 0.105, 0)
+		edge.material_override = white
+		_generated_world.add_child(edge)
 	for z in range(-200, 205, 18):
 		var stripe := MeshInstance3D.new()
 		var stripe_mesh := BoxMesh.new()
-		stripe_mesh.size = Vector3(0.22, 0.025, 8.0)
+		stripe_mesh.size = Vector3(0.20, 0.035, 8.0)
 		stripe.mesh = stripe_mesh
-		stripe.position = Vector3(0, 0.095, float(z))
-		var stripe_material := StandardMaterial3D.new()
-		stripe_material.albedo_color = Color(0.92, 0.88, 0.68)
-		stripe.material_override = stripe_material
+		stripe.position = Vector3(0, 0.108, float(z))
+		stripe.material_override = yellow
 		_generated_world.add_child(stripe)
+	# Marcação simples nas entradas laterais para facilitar a leitura da pista.
+	for x in range(-100, 105, 18):
+		var cross_mark := MeshInstance3D.new()
+		var cross_mesh := BoxMesh.new()
+		cross_mesh.size = Vector3(8.0, 0.03, 0.14)
+		cross_mark.mesh = cross_mesh
+		cross_mark.position = Vector3(float(x), 0.108, -205.0)
+		cross_mark.material_override = white
+		_generated_world.add_child(cross_mark)
 
 func _add_tree(x: float, z: float) -> void:
-	var trunk := MeshInstance3D.new()
-	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.22
-	trunk_mesh.bottom_radius = 0.32
-	trunk_mesh.height = 2.2
-	trunk.mesh = trunk_mesh
-	trunk.position = Vector3(x, 1.1, z)
 	var trunk_mat := StandardMaterial3D.new()
 	trunk_mat.albedo_color = Color(0.24, 0.13, 0.07)
+	trunk_mat.roughness = 1.0
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.18
+	trunk_mesh.bottom_radius = 0.30
+	trunk_mesh.height = 2.35
+	trunk.mesh = trunk_mesh
+	trunk.position = Vector3(x, 1.18, z)
 	trunk.material_override = trunk_mat
 	_generated_world.add_child(trunk)
-	var crown := MeshInstance3D.new()
-	var crown_mesh := SphereMesh.new()
-	crown_mesh.radius = 1.35
-	crown_mesh.height = 2.5
-	crown.mesh = crown_mesh
-	crown.position = Vector3(x, 2.9, z)
-	var crown_mat := StandardMaterial3D.new()
-	crown_mat.albedo_color = Color(0.10, 0.30, 0.12)
-	crown_mat.roughness = 1.0
-	crown.material_override = crown_mat
-	_generated_world.add_child(crown)
+	# Copa em três volumes sobrepostos: aparência mais natural sem texturas pesadas.
+	var foliage_colors: Array[Color] = [Color(0.075, 0.25, 0.09), Color(0.10, 0.33, 0.12), Color(0.15, 0.38, 0.14)]
+	var foliage_positions: Array[Vector3] = [Vector3(x, 2.65, z), Vector3(x - 0.72, 2.85, z + 0.12), Vector3(x + 0.68, 2.78, z - 0.10)]
+	for i in range(3):
+		var crown := MeshInstance3D.new()
+		var crown_mesh := SphereMesh.new()
+		crown_mesh.radius = 1.25 if i == 0 else 0.88
+		crown_mesh.height = 2.35 if i == 0 else 1.75
+		crown.mesh = crown_mesh
+		crown.position = foliage_positions[i]
+		var crown_mat := StandardMaterial3D.new()
+		crown_mat.albedo_color = foliage_colors[i]
+		crown_mat.roughness = 1.0
+		crown.material_override = crown_mat
+		_generated_world.add_child(crown)
 
 
 func _add_field_vegetation(extent: float) -> void:
