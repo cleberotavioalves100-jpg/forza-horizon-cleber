@@ -92,8 +92,9 @@ func _build_world() -> void:
 
 	_add_road_segment(Vector3(0, 0.02, 0), Vector3(32, 0.12, 420))
 	_add_road_segment(Vector3(0, 0.025, -205), Vector3(230, 0.12, 24))
-	_add_road_segment(Vector3(108, 0.025, -205), Vector3(24, 0.12, 180))
-	_add_road_segment(Vector3(-108, 0.025, -205), Vector3(24, 0.12, 180))
+	var branch_length: float = minf(180.0, (extent - 220.0) * 2.0)
+	_add_road_segment(Vector3(108, 0.025, -205), Vector3(24, 0.12, branch_length))
+	_add_road_segment(Vector3(-108, 0.025, -205), Vector3(24, 0.12, branch_length))
 	_add_road_markings()
 
 	# Trees stay beside the road; no trees are placed in the middle of the route.
