@@ -1,10 +1,45 @@
 extends Control
 
+
+class SpeedometerGauge extends Control:
+	var speed_value: float = 0.0
+	var rpm_value: float = 850.0
+	var gear_value: String = "1"
+	var manual_mode: bool = false
+
+	func _draw() -> void:
+		var center := size * 0.5
+		var radius := minf(size.x, size.y) * 0.47
+		draw_circle(center, radius, Color(0.012, 0.018, 0.028, 0.88))
+		draw_arc(center, radius - 5.0, 0.0, TAU, 96, Color(0.48, 0.56, 0.66, 0.95), 3.0, true)
+		var rpm_ratio := clampf(rpm_value / 8000.0, 0.0, 1.0)
+		draw_arc(center, radius - 12.0, deg_to_rad(135.0), deg_to_rad(135.0 + 270.0 * rpm_ratio), 72, Color(0.18, 0.78, 0.96, 1.0), 7.0, true)
+		for i in range(25):
+			var angle := deg_to_rad(135.0 + float(i) * 270.0 / 24.0)
+			var outer := center + Vector2(cos(angle), sin(angle)) * (radius - 9.0)
+			var inner := center + Vector2(cos(angle), sin(angle)) * (radius - (21.0 if i % 2 == 0 else 16.0))
+			draw_line(inner, outer, Color(0.88, 0.93, 1.0, 0.9), 2.0, true)
+		var font := ThemeDB.fallback_font
+		if font == null:
+			return
+		var speed_text := str(int(round(speed_value)))
+		var speed_size := 29
+		var speed_width := font.get_string_size(speed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, speed_size).x
+		draw_string(font, center + Vector2(-speed_width * 0.5, 8.0), speed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, speed_size, Color.WHITE)
+		var unit := "km/h"
+		var unit_width := font.get_string_size(unit, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		draw_string(font, center + Vector2(-unit_width * 0.5, 25.0), unit, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.72, 0.80, 0.90))
+		var gear_text := gear_value
+		var gear_width := font.get_string_size(gear_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		draw_string(font, center + Vector2(-gear_width * 0.5, 51.0), gear_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.35, 0.88, 1.0))
+		var rpm_text := "%d RPM" % int(rpm_value)
+		var rpm_width := font.get_string_size(rpm_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		draw_string(font, center + Vector2(-rpm_width * 0.5, size.y - 17.0), rpm_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.82, 0.87, 0.94))
+
+
 var car: CharacterBody3D
-var speed_label: Label
-var gear_label: Label
+var speedometer: SpeedometerGauge
 var transmission_hud_button: Button
-var rpm_label: Label
 var car_label: Label
 var menu_panel: PanelContainer
 var settings_panel: PanelContainer
@@ -47,16 +82,16 @@ func _process(delta: float) -> void:
 		if preview_camera != null:
 			preview_camera.global_position = car.global_position + Vector3(0, 4.0, 9.5)
 			preview_camera.look_at(car.global_position + Vector3(0, 0.8, 0), Vector3.UP)
-	if car != null and speed_label != null:
-		var current_speed: float = float(car.get("speed_label_value"))
-		speed_label.text = "%03d km/h" % int(current_speed)
-		if int(car.get("current_gear")) < 0:
-			gear_label.text = "MARCHA  R"
+	if car != null and speedometer != null:
+		speedometer.speed_value = float(car.get("speed_label_value"))
+		var gear_number := int(car.get("current_gear"))
+		if gear_number < 0:
+			speedometer.gear_value = "R"
 		else:
-			var gearbox_prefix: String = "M" if bool(car.get("manual_transmission")) else "A"
-			gear_label.text = "MARCHA  %s%d" % [gearbox_prefix, int(car.get("current_gear"))]
-		var rpm_value: int = int(car.get("engine_rpm_value"))
-		rpm_label.text = "%04d RPM" % rpm_value
+			speedometer.gear_value = ("M" if bool(car.get("manual_transmission")) else "A") + str(gear_number)
+		speedometer.manual_mode = bool(car.get("manual_transmission"))
+		speedometer.rpm_value = float(car.get("engine_rpm_value"))
+		speedometer.queue_redraw()
 	if Input.is_action_just_pressed("ui_cancel"):
 		if _garage_open:
 			_close_garage()
@@ -67,42 +102,13 @@ func _process(delta: float) -> void:
 			_toggle_menu()
 
 func _build_hud() -> void:
-	speed_label = Label.new()
-	speed_label.text = "000 km/h"
-	speed_label.add_theme_font_size_override("font_size", 26)
-	speed_label.anchor_left = 1.0
-	speed_label.anchor_right = 1.0
-	speed_label.offset_left = -190
-	speed_label.offset_right = -20
-	speed_label.offset_top = 22
-	speed_label.offset_bottom = 62
-	speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	speed_label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
-	add_child(speed_label)
-
-	gear_label = Label.new()
-	gear_label.text = "MARCHA  1"
-	gear_label.add_theme_font_size_override("font_size", 19)
-	gear_label.anchor_left = 1.0
-	gear_label.anchor_right = 1.0
-	gear_label.offset_left = -190
-	gear_label.offset_right = -20
-	gear_label.offset_top = 66
-	gear_label.offset_bottom = 94
-	gear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	add_child(gear_label)
-
-	rpm_label = Label.new()
-	rpm_label.text = "0850 RPM"
-	rpm_label.add_theme_font_size_override("font_size", 15)
-	rpm_label.anchor_left = 1.0
-	rpm_label.anchor_right = 1.0
-	rpm_label.offset_left = -190
-	rpm_label.offset_right = -20
-	rpm_label.offset_top = 96
-	rpm_label.offset_bottom = 120
-	rpm_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	add_child(rpm_label)
+	speedometer = SpeedometerGauge.new()
+	speedometer.name = "ForzaStyleSpeedometer"
+	speedometer.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	speedometer.position = Vector2(-206, -206)
+	speedometer.size = Vector2(190, 190)
+	speedometer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(speedometer)
 
 	var menu_button := Button.new()
 	menu_button.name = "MenuCircleButton"
