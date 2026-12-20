@@ -19,9 +19,9 @@ func _ready() -> void:
 	_build_camera()
 
 func _physics_process(delta: float) -> void:
-	var throttle := Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
-	var steering := Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
-	var handbrake := Input.is_action_pressed("handbrake")
+	var throttle: float = Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
+	var steering: float = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+	var handbrake: bool = Input.is_action_pressed("handbrake")
 
 	if throttle > 0.0:
 		speed = move_toward(speed, max_speed, acceleration * throttle * delta)
@@ -36,11 +36,11 @@ func _physics_process(delta: float) -> void:
 	if handbrake:
 		speed = move_toward(speed, 0.0, 24.0 * delta)
 
-	var steering_factor := clamp(abs(speed) / 8.0, 0.15, 1.0)
+	var steering_factor: float = clampf(abs(speed) / 8.0, 0.15, 1.0)
 	if abs(speed) > 0.25:
 		rotate_y(-steering * steering_speed * steering_factor * delta * sign(speed))
 
-	var forward := -global_transform.basis.z
+	var forward: Vector3 = -global_transform.basis.z
 	velocity.x = forward.x * speed
 	velocity.z = forward.z * speed
 	if not is_on_floor():
@@ -110,6 +110,6 @@ func _build_camera() -> void:
 func _update_camera(delta: float) -> void:
 	if camera == null:
 		return
-	var desired := global_position + global_transform.basis * Vector3(0, 4.2, 8.5)
-	camera.global_position = camera.global_position.lerp(desired, clamp(delta * 5.0, 0.0, 1.0))
+	var desired: Vector3 = global_position + global_transform.basis * Vector3(0, 4.2, 8.5)
+	camera.global_position = camera.global_position.lerp(desired, clampf(delta * 5.0, 0.0, 1.0))
 	camera.look_at(global_position + Vector3(0, 1.0, 0), Vector3.UP)
