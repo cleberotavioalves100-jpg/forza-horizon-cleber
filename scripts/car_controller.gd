@@ -20,6 +20,8 @@ var _engine_time: float = 0.0
 var _rumble_timer: float = 0.0
 var camera_distance_mode: int = 1
 var current_gear: int = 1
+var manual_transmission: bool = false
+var engine_rpm_value: int = 850
 var _wheel_pivots: Array[Node3D] = []
 var _wheel_roll_nodes: Array[Node3D] = []
 var _wheel_roll: float = 0.0
@@ -37,8 +39,14 @@ func _physics_process(delta: float) -> void:
 	var steering: float = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
 	var handbrake: bool = Input.is_action_pressed("handbrake")
 
+	if Input.is_action_just_pressed("shift_up") and manual_transmission:
+		current_gear = mini(current_gear + 1, 6)
+	if Input.is_action_just_pressed("shift_down") and manual_transmission:
+		current_gear = maxi(current_gear - 1, 1)
+	var gear_limits: Array[float] = [0.0, 0.20, 0.36, 0.53, 0.70, 0.86, 1.0]
+	var forward_limit: float = max_speed * (gear_limits[current_gear] if manual_transmission else 1.0)
 	if throttle > 0.0:
-		speed = move_toward(speed, max_speed, acceleration * throttle * delta)
+		speed = move_toward(speed, forward_limit, acceleration * throttle * delta)
 	elif throttle < 0.0:
 		if speed > 1.0:
 			speed = move_toward(speed, 0.0, reverse_acceleration * delta * 2.0)
@@ -221,10 +229,13 @@ func _update_gear_and_wheels(delta: float, steering: float) -> void:
 	var kmh: float = abs(speed) * 3.6
 	if speed < -0.5:
 		current_gear = -1
-	elif kmh < 8.0:
-		current_gear = 1
-	else:
-		current_gear = clampi(int(kmh / 48.0) + 1, 1, 6)
+	elif not manual_transmission:
+		if kmh < 8.0:
+			current_gear = 1
+		else:
+			current_gear = clampi(int(kmh / 48.0) + 1, 1, 6)
+	var gear_rpm_factor: float = clampf((kmh / maxf(max_speed * 3.6, 1.0)) * (7.0 / maxf(float(current_gear), 1.0)), 0.0, 1.0)
+	engine_rpm_value = int(clampf(850.0 + gear_rpm_factor * 6750.0 + Input.get_action_strength("accelerate") * 650.0, 850.0, 8500.0))
 	_wheel_roll += (speed / 0.42) * delta
 	for i in range(_wheel_pivots.size()):
 		var front_wheel: bool = i % 2 == 0
@@ -305,7 +316,7 @@ func _add_box(dimensions: Vector3, at: Vector3, color: Color, emissive: bool = f
 
 func _setup_gamepad_controls() -> void:
 	# Mapeamento padrão para controles USB compatíveis com o layout PlayStation.
-	var actions := ["accelerate", "brake", "steer_left", "steer_right", "handbrake"]
+	var actions := ["accelerate", "brake", "steer_left", "steer_right", "handbrake", "shift_up", "shift_down"]
 	for action in actions:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -318,12 +329,26 @@ func _setup_gamepad_controls() -> void:
 	_add_joy_axis("steer_right", 0, 1.0)
 	_add_joy_axis("brake", 4, 1.0)
 	_add_joy_axis("accelerate", 5, 1.0)
+	_add_joy_button("shift_down", 4)
+	_add_joy_button("shift_up", 5)
+	_add_key("shift_down", KEY_Q)
+	_add_key("shift_up", KEY_E)
 
 func _add_joy_button(action: String, button_number: int) -> void:
 	var event := InputEventJoypadButton.new()
 	event.button_index = button_number
 	if not InputMap.action_get_events(action).any(func(existing): return existing is InputEventJoypadButton and existing.button_index == button_number):
 		InputMap.action_add_event(action, event)
+
+func _add_key(action: String, key_code: Key) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key_code
+	if not InputMap.action_get_events(action).any(func(existing): return existing is InputEventKey and existing.physical_keycode == key_code):
+		InputMap.action_add_event(action, event)
+
+func set_manual_transmission(enabled: bool) -> void:
+	manual_transmission = enabled
+	current_gear = clampi(current_gear, 1, 6)
 
 func _add_joy_axis(action: String, axis_number: int, direction: float) -> void:
 	var event := InputEventJoypadMotion.new()
