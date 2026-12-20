@@ -33,19 +33,11 @@ func _setup_input() -> void:
 	_add_key_action("steer_left", [KEY_A, KEY_LEFT])
 	_add_key_action("steer_right", [KEY_D, KEY_RIGHT])
 	_add_key_action("handbrake", [KEY_SPACE])
-	_add_key_action("car_1", [KEY_1])
-	_add_key_action("car_2", [KEY_2])
-	_add_key_action("car_3", [KEY_3])
 
 func _process(_delta: float) -> void:
 	var car = get_node_or_null("PlayerCar")
-	if car != null:
-		if Input.is_action_just_pressed("car_1"):
-			car.set_car_style(0)
-		elif Input.is_action_just_pressed("car_2"):
-			car.set_car_style(1)
-		elif Input.is_action_just_pressed("car_3"):
-			car.set_car_style(2)
+	if car != null and car.global_position.y < -5.0 and car.has_method("respawn_to"):
+		car.call("respawn_to")
 	_update_npcs(_delta)
 	_update_traffic_npcs(_delta)
 
