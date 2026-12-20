@@ -170,6 +170,7 @@ func _build_car_visuals() -> void:
 	_add_box(Vector3(cabin_size.x * 0.76, 0.09, cabin_size.z * 0.72), Vector3(0, 1.48 if selected_car != 1 else 1.72, -0.12), body_color)
 	_add_box(Vector3(0.10, 0.08, 1.55), Vector3(0, 1.03, -0.12), Color(0.08, 0.08, 0.09))
 	_add_car_glass_and_trim(paint)
+	_add_realism_details()
 	if selected_car in [3, 5, 7, 9]:
 		_add_box(Vector3(1.55, 0.12, 0.24), Vector3(0, 1.20, 1.78), body_color)
 	if selected_car in [4, 6, 8]:
@@ -240,6 +241,36 @@ func _build_car_visuals() -> void:
 		_add_box(Vector3(0.32, 0.12, 0.045), Vector3(x, 0.72, -1.94), Color(1.0, 0.94, 0.76), true)
 		_add_box(Vector3(0.28, 0.12, 0.045), Vector3(x, 0.68, 1.94), Color(0.8, 0.025, 0.02), true)
 
+
+
+func _add_realism_details() -> void:
+	# Detalhes leves e compartilhados pelos 12 carros, sem alterar a pintura.
+	var dark_trim := Color(0.025, 0.03, 0.035)
+	var glass_color := Color(0.025, 0.075, 0.095)
+	var chrome_color := Color(0.48, 0.52, 0.56)
+	for side in [-1.0, 1.0]:
+		_add_box(Vector3(0.045, 0.34, 0.58), Vector3(side * 0.755, 1.22, -0.48), glass_color)
+		_add_box(Vector3(0.045, 0.32, 0.48), Vector3(side * 0.755, 1.21, 0.34), glass_color)
+		_add_box(Vector3(0.025, 0.42, 1.48), Vector3(side * 0.965, 0.69, 0.02), dark_trim)
+		_add_box(Vector3(0.055, 0.045, 0.22), Vector3(side * 0.985, 0.86, 0.42), chrome_color)
+		_add_ellipsoid(Vector3(side * 1.02, 1.10, -0.78), Vector3(0.18, 0.09, 0.22), dark_trim)
+		_add_box(Vector3(0.045, 0.10, 0.12), Vector3(side * 1.00, 1.08, -0.78), chrome_color)
+	# Grade dianteira em lâminas, acabamento inferior e difusor.
+	for y_offset in [0.52, 0.58, 0.64]:
+		_add_box(Vector3(0.68, 0.018, 0.025), Vector3(0, y_offset, -2.078), Color(0.24, 0.26, 0.28))
+	_add_box(Vector3(1.82, 0.07, 0.24), Vector3(0, 0.30, -1.96), dark_trim)
+	_add_box(Vector3(1.68, 0.09, 0.24), Vector3(0, 0.29, 1.91), dark_trim)
+	for x in [-0.48, -0.16, 0.16, 0.48]:
+		_add_box(Vector3(0.055, 0.10, 0.18), Vector3(x, 0.27, 1.94), Color(0.12, 0.13, 0.14))
+	# Assinaturas luminosas dianteiras e traseiras.
+	for side in [-1.0, 1.0]:
+		_add_box(Vector3(0.34, 0.035, 0.055), Vector3(side * 0.62, 0.79, -1.99), Color(0.88, 0.94, 1.0), true)
+		_add_box(Vector3(0.38, 0.055, 0.055), Vector3(side * 0.62, 0.70, 1.985), Color(0.95, 0.025, 0.018), true)
+	if selected_car != 10:
+		for side in [-1.0, 1.0]:
+			_add_box(Vector3(0.025, 0.012, 0.58), Vector3(side * 0.72, 0.995, -1.13), Color(0.22, 0.22, 0.23))
+	for side in [-1.0, 1.0]:
+		_add_box(Vector3(0.025, 0.16, 0.42), Vector3(side * 0.985, 0.48, -1.35), dark_trim)
 
 func _add_car_glass_and_trim(paint: Material) -> void:
 	# Vidros separados e acabamento escuro dão leitura melhor à cabine sem alterar a pintura.
