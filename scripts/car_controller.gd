@@ -17,6 +17,7 @@ var _engine_playback: AudioStreamGeneratorPlayback
 var _engine_phase: float = 0.0
 var _engine_time: float = 0.0
 var _rumble_timer: float = 0.0
+var camera_distance_mode: int = 1
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
@@ -242,7 +243,8 @@ func _update_camera(delta: float) -> void:
 		return
 	var speed_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
 	# A câmera fica independente do carro e acompanha a direção com suavidade.
-	var camera_offset := Vector3(0, 5.8 + speed_factor * 1.0, 12.5 + speed_factor * 2.5)
+	var base_distance: float = [8.5, 12.5, 17.5][camera_distance_mode]
+	var camera_offset := Vector3(0, base_distance * 0.46 + speed_factor * 1.0, base_distance + speed_factor * 2.5)
 	var desired: Vector3 = global_position + global_transform.basis * camera_offset
 	var follow_amount: float = clampf(delta * 5.0, 0.0, 1.0)
 	camera.global_position = camera.global_position.lerp(desired, follow_amount)
@@ -252,18 +254,22 @@ func _update_camera(delta: float) -> void:
 	camera.global_transform = camera.global_transform.interpolate_with(desired_transform, clampf(delta * 4.5, 0.0, 1.0))
 
 func _update_controller_rumble(delta: float) -> void:
-	var speed_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
+	var speed_kmh: float = abs(speed) * 3.6
+	var speed_factor: float = clampf((speed_kmh - 100.0) / 100.0, 0.0, 1.0)
 	_rumble_timer -= delta
 	if _rumble_timer > 0.0:
 		return
 	_rumble_timer = 0.14
-	if speed_factor < 0.55:
+	if speed_kmh < 100.0:
 		for device in Input.get_connected_joypads():
 			Input.stop_joy_vibration(device)
 		return
-	var intensity: float = clampf((speed_factor - 0.45) * 0.45, 0.04, 0.24)
+	var intensity: float = lerpf(0.08, 0.85, speed_factor)
 	for device in Input.get_connected_joypads():
 		Input.start_joy_vibration(device, intensity * 0.45, intensity, 0.18)
+
+func set_camera_distance(mode: int) -> void:
+	camera_distance_mode = clampi(mode, 0, 2)
 
 func _build_engine_audio() -> void:
 	_engine_player = AudioStreamPlayer.new()
@@ -283,8 +289,9 @@ func _update_engine_audio(delta: float) -> void:
 	_engine_time += delta
 	var frames: int = _engine_playback.get_frames_available()
 	var rpm_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
-	var frequency: float = 48.0 + rpm_factor * 105.0
-	var amplitude: float = 0.035 + rpm_factor * 0.10
+	var throttle_input: float = Input.get_action_strength("accelerate")
+	var frequency: float = 42.0 + rpm_factor * 115.0 + throttle_input * 48.0
+	var amplitude: float = 0.025 + rpm_factor * 0.075 + throttle_input * 0.055
 	for i in range(frames):
 		var wave: float = sin(_engine_phase) * 0.72 + sin(_engine_phase * 2.03) * 0.20 + sin(_engine_phase * 0.5) * 0.08
 		var sample: float = wave * amplitude
