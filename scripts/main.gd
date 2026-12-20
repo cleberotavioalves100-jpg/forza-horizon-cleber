@@ -120,6 +120,7 @@ func _build_world() -> void:
 	_add_road_segment(Vector3(108, 0.025, -205), Vector3(24, 0.12, branch_length))
 	_add_road_segment(Vector3(-108, 0.025, -205), Vector3(24, 0.12, branch_length))
 	_add_road_markings()
+	_add_road_edge_details()
 
 	# Trees stay beside the road; no trees are placed in the middle of the route.
 	for z in range(-240, 241, 24):
@@ -149,7 +150,13 @@ func _build_world() -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = Sky.new()
-	environment.sky.sky_material = ProceduralSkyMaterial.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.12, 0.32, 0.58)
+	sky_material.sky_horizon_color = Color(0.62, 0.78, 0.91)
+	sky_material.ground_bottom_color = Color(0.16, 0.20, 0.16)
+	sky_material.ground_horizon_color = Color(0.58, 0.64, 0.62)
+	sky_material.sun_angle_max = 18.0
+	environment.sky.sky_material = sky_material
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.62, 0.68, 0.78)
 	environment.ambient_light_energy = 0.65
@@ -163,6 +170,51 @@ func _build_world() -> void:
 
 	_create_walking_npcs()
 	_create_traffic_npcs()
+
+
+func _add_road_edge_details() -> void:
+	# Acostamentos discretos e faixas de alerta nas bordas da avenida.
+	var shoulder_mat := StandardMaterial3D.new()
+	shoulder_mat.albedo_color = Color(0.22, 0.23, 0.22)
+	shoulder_mat.roughness = 1.0
+	var curb_mat := StandardMaterial3D.new()
+	curb_mat.albedo_color = Color(0.72, 0.73, 0.68)
+	curb_mat.roughness = 0.92
+	var rumble_mat := StandardMaterial3D.new()
+	rumble_mat.albedo_color = Color(0.78, 0.76, 0.68)
+	rumble_mat.roughness = 1.0
+	for side in [-1.0, 1.0]:
+		var shoulder := MeshInstance3D.new()
+		var shoulder_mesh := BoxMesh.new()
+		shoulder_mesh.size = Vector3(1.1, 0.025, 420.0)
+		shoulder.mesh = shoulder_mesh
+		shoulder.position = Vector3(side * 16.55, 0.092, 0.0)
+		shoulder.material_override = shoulder_mat
+		_generated_world.add_child(shoulder)
+		var edge := MeshInstance3D.new()
+		var edge_mesh := BoxMesh.new()
+		edge_mesh.size = Vector3(0.12, 0.035, 420.0)
+		edge.mesh = edge_mesh
+		edge.position = Vector3(side * 15.85, 0.11, 0.0)
+		edge.material_override = curb_mat
+		_generated_world.add_child(edge)
+		for z in range(-198, 205, 12):
+			var rumble := MeshInstance3D.new()
+			var rumble_mesh := BoxMesh.new()
+			rumble_mesh.size = Vector3(0.24, 0.025, 5.0)
+			rumble.mesh = rumble_mesh
+			rumble.position = Vector3(side * 14.35, 0.112, float(z))
+			rumble.material_override = rumble_mat
+			_generated_world.add_child(rumble)
+	# Faixas de retenção antes da área do festival e da vila.
+	for x in range(-108, 109, 18):
+		var stripe := MeshInstance3D.new()
+		var stripe_mesh := BoxMesh.new()
+		stripe_mesh.size = Vector3(0.20, 0.03, 7.0)
+		stripe.mesh = stripe_mesh
+		stripe.position = Vector3(float(x), 0.115, -190.0)
+		stripe.material_override = curb_mat
+		_generated_world.add_child(stripe)
 
 func _add_map_fences(extent: float) -> void:
 	var fence_material := StandardMaterial3D.new()
