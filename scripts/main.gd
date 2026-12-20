@@ -87,7 +87,7 @@ func _build_world() -> void:
 	_traffic_npcs.clear()
 	_traffic_speeds.clear()
 
-	var extent: float = [260.0, 380.0, 520.0][world_size]
+	var extent: float = [380.0, 520.0, 700.0][world_size]
 	var ground_width: float = extent * 2.0 + 40.0
 	var ground_body := StaticBody3D.new()
 	ground_body.name = "Ground"
