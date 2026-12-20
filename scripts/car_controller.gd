@@ -70,10 +70,10 @@ func _process(delta: float) -> void:
 	_update_engine_audio(delta)
 
 func set_car_style(style_index: int) -> void:
-	selected_car = clampi(style_index, 0, 9)
-	var top_speeds: Array[float] = [83.333, 72.0, 43.0, 66.0, 58.0, 76.0, 52.0, 88.0, 48.0, 79.0]
-	var accelerations: Array[float] = [35.0, 29.0, 22.0, 27.0, 24.0, 31.0, 23.0, 38.0, 20.0, 33.0]
-	var steering_values: Array[float] = [1.75, 1.65, 1.95, 1.58, 1.72, 1.82, 1.48, 1.90, 1.62, 1.78]
+	selected_car = clampi(style_index, 0, 11)
+	var top_speeds: Array[float] = [83.333, 72.0, 43.0, 66.0, 58.0, 76.0, 52.0, 88.0, 48.0, 79.0, 91.0, 78.0]
+	var accelerations: Array[float] = [35.0, 29.0, 22.0, 27.0, 24.0, 31.0, 23.0, 38.0, 20.0, 33.0, 39.0, 34.0]
+	var steering_values: Array[float] = [1.75, 1.65, 1.95, 1.58, 1.72, 1.82, 1.48, 1.90, 1.62, 1.78, 1.88, 1.48]
 	max_speed = top_speeds[selected_car]
 	acceleration = accelerations[selected_car]
 	steering_speed = steering_values[selected_car]
@@ -104,7 +104,7 @@ func _build_car_visuals() -> void:
 		Color(0.82, 0.12, 0.08), Color(0.10, 0.36, 0.78), Color(0.92, 0.62, 0.08),
 		Color(0.12, 0.58, 0.34), Color(0.62, 0.16, 0.72), Color(0.88, 0.88, 0.90),
 		Color(0.12, 0.14, 0.18), Color(0.04, 0.62, 0.72), Color(0.72, 0.32, 0.10),
-		Color(0.78, 0.08, 0.28)
+		Color(0.78, 0.08, 0.28), Color(1.0, 0.24, 0.025), Color(0.035, 0.035, 0.04)
 	]
 	var body_color: Color = body_colors[selected_car]
 	var wheel_radius: float = 0.42
@@ -125,6 +125,14 @@ func _build_car_visuals() -> void:
 			body_size = Vector3(2.05, 0.72, 3.95)
 			cabin_size = Vector3(1.55, 0.74, 1.88)
 			wheel_radius = 0.50
+		10:
+			body_size = Vector3(1.98, 0.58, 4.10)
+			cabin_size = Vector3(1.45, 0.66, 1.78)
+			wheel_radius = 0.44
+		11:
+			body_size = Vector3(2.08, 0.68, 4.25)
+			cabin_size = Vector3(1.58, 0.72, 1.92)
+			wheel_radius = 0.50
 
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = body_color
@@ -135,8 +143,15 @@ func _build_car_visuals() -> void:
 
 	# Rounded lower body, hood and rear deck make the silhouette less boxy.
 	_add_ellipsoid(Vector3(0, 0.66, 0), Vector3(0.98, 0.30, 1.92), paint)
-	_add_ellipsoid(Vector3(0, 0.76, -1.05), Vector3(0.91, 0.22, 0.82), paint)
+	if selected_car != 10:
+		_add_ellipsoid(Vector3(0, 0.76, -1.05), Vector3(0.91, 0.22, 0.82), paint)
+	else:
+		# Capô removido: compartimento do motor exposto no Supra de pista.
+		_add_box(Vector3(1.62, 0.12, 1.12), Vector3(0, 0.76, -1.03), Color(0.045, 0.05, 0.055))
 	_add_ellipsoid(Vector3(0, 0.75, 1.30), Vector3(0.88, 0.20, 0.53), paint)
+	if selected_car == 11:
+		# Capô longo e musculoso do cupê clássico.
+		_add_ellipsoid(Vector3(0, 0.78, -1.12), Vector3(0.99, 0.24, 0.94), paint)
 
 	var cabin_mat := StandardMaterial3D.new()
 	cabin_mat.albedo_color = Color(0.035, 0.085, 0.12)
@@ -149,6 +164,10 @@ func _build_car_visuals() -> void:
 		_add_box(Vector3(1.55, 0.12, 0.24), Vector3(0, 1.20, 1.78), body_color)
 	if selected_car in [4, 6, 8]:
 		_add_box(Vector3(1.72, 0.18, 0.34), Vector3(0, 0.98, 1.76), Color(0.08, 0.08, 0.09))
+	if selected_car == 10:
+		_add_supra_twin_turbos()
+	if selected_car == 11:
+		_add_charger_blower()
 
 	# Front and rear bumpers, grille, mirrors, side skirts and lights.
 	_add_box(Vector3(1.72, 0.17, 0.18), Vector3(0, 0.40, -1.94), Color(0.07, 0.07, 0.08))
@@ -210,6 +229,52 @@ func _update_gear_and_wheels(delta: float, steering: float) -> void:
 		var front_wheel: bool = i % 2 == 0
 		_wheel_pivots[i].rotation.y = -steering * 0.48 if front_wheel else 0.0
 		_wheel_roll_nodes[i].rotation.x = _wheel_roll
+
+func _add_supra_twin_turbos() -> void:
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.58, 0.62, 0.66)
+	metal.metallic = 0.92
+	metal.roughness = 0.22
+	var dark_metal := StandardMaterial3D.new()
+	dark_metal.albedo_color = Color(0.12, 0.13, 0.15)
+	dark_metal.metallic = 0.8
+	for x in [-0.43, 0.43]:
+		_add_ellipsoid(Vector3(x, 1.02, -1.05), Vector3(0.25, 0.22, 0.25), dark_metal)
+		_add_cylinder(Vector3(x, 1.20, -1.05), 0.105, 0.32, metal, Vector3(0, 0, 90))
+		_add_ellipsoid(Vector3(x, 1.36, -1.05), Vector3(0.17, 0.12, 0.17), metal)
+		_add_cylinder(Vector3(x, 1.49, -1.05), 0.085, 0.24, dark_metal)
+	_add_box(Vector3(0.12, 0.10, 0.55), Vector3(0, 1.05, -1.52), Color(0.22, 0.23, 0.24))
+	_add_box(Vector3(1.55, 0.045, 0.08), Vector3(0, 0.98, -1.70), Color(0.78, 0.78, 0.72))
+
+func _add_charger_blower() -> void:
+	var chrome := StandardMaterial3D.new()
+	chrome.albedo_color = Color(0.72, 0.75, 0.79)
+	chrome.metallic = 0.96
+	chrome.roughness = 0.16
+	var black := StandardMaterial3D.new()
+	black.albedo_color = Color(0.045, 0.045, 0.05)
+	black.metallic = 0.72
+	_add_box(Vector3(0.78, 0.20, 0.72), Vector3(0, 1.02, -0.92), black)
+	_add_box(Vector3(0.62, 0.16, 0.46), Vector3(0, 1.18, -0.94), chrome)
+	_add_cylinder(Vector3(0, 1.40, -0.94), 0.20, 0.42, chrome)
+	_add_box(Vector3(0.92, 0.12, 0.36), Vector3(0, 1.64, -0.94), chrome)
+	_add_box(Vector3(0.78, 0.08, 0.20), Vector3(0, 1.73, -0.94), black)
+	for x in [-0.25, -0.08, 0.08, 0.25]:
+		_add_box(Vector3(0.035, 0.045, 0.24), Vector3(x, 1.79, -0.94), chrome)
+	_add_box(Vector3(0.12, 0.10, 0.50), Vector3(-0.62, 0.95, -0.92), chrome)
+	_add_box(Vector3(0.12, 0.10, 0.50), Vector3(0.62, 0.95, -0.92), chrome)
+
+func _add_cylinder(at: Vector3, radius: float, height: float, material: Material, rotation: Vector3 = Vector3.ZERO) -> void:
+	var part := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = radius
+	cylinder.bottom_radius = radius
+	cylinder.height = height
+	part.mesh = cylinder
+	part.position = at
+	part.rotation_degrees = rotation
+	part.material_override = material
+	_visual_root.add_child(part)
 
 func _add_ellipsoid(at: Vector3, dimensions: Vector3, material: Material) -> void:
 	var part := MeshInstance3D.new()
