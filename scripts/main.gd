@@ -11,7 +11,7 @@ var _traffic_speeds: Array[float] = []
 var graphics_quality: int = 1
 var world_size: int = 1
 var npc_count: int = 5
-var camera_distance: int = 1
+var camera_distance: int = 2
 
 func _ready() -> void:
 	_setup_input()
