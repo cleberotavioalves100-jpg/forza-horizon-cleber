@@ -105,6 +105,8 @@ func _build_world() -> void:
 		_add_tree(float(x), -235.0)
 		_add_tree(float(x), 235.0)
 
+	_add_field_vegetation(extent)
+
 	_add_map_fences(extent)
 
 	var sun := DirectionalLight3D.new()
@@ -255,3 +257,84 @@ func _add_tree(x: float, z: float) -> void:
 	crown_mat.roughness = 1.0
 	crown.material_override = crown_mat
 	_generated_world.add_child(crown)
+
+
+func _add_field_vegetation(extent: float) -> void:
+	# Vegetação em MultiMesh: muitos detalhes com poucas chamadas de desenho.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261220
+
+	var grass_mesh := SphereMesh.new()
+	grass_mesh.radius = 0.5
+	grass_mesh.height = 1.0
+	var grass_material := StandardMaterial3D.new()
+	grass_material.albedo_color = Color(0.22, 0.43, 0.16)
+	grass_material.roughness = 1.0
+	grass_mesh.material = grass_material
+	var grass_multi := MultiMesh.new()
+	grass_multi.transform_format = MultiMesh.TRANSFORM_3D
+	grass_multi.mesh = grass_mesh
+	grass_multi.instance_count = 260
+	var grass_node := MultiMeshInstance3D.new()
+	grass_node.name = "GrassDetails"
+	grass_node.multimesh = grass_multi
+	_generated_world.add_child(grass_node)
+
+	var bush_mesh := SphereMesh.new()
+	bush_mesh.radius = 0.75
+	bush_mesh.height = 1.25
+	var bush_material := StandardMaterial3D.new()
+	bush_material.albedo_color = Color(0.12, 0.31, 0.10)
+	bush_material.roughness = 1.0
+	bush_mesh.material = bush_material
+	var bush_multi := MultiMesh.new()
+	bush_multi.transform_format = MultiMesh.TRANSFORM_3D
+	bush_multi.mesh = bush_mesh
+	bush_multi.instance_count = 48
+	var bush_node := MultiMeshInstance3D.new()
+	bush_node.name = "Bushes"
+	bush_node.multimesh = bush_multi
+	_generated_world.add_child(bush_node)
+
+	var rock_mesh := SphereMesh.new()
+	rock_mesh.radius = 0.55
+	rock_mesh.height = 0.8
+	var rock_material := StandardMaterial3D.new()
+	rock_material.albedo_color = Color(0.38, 0.39, 0.36)
+	rock_material.roughness = 1.0
+	rock_mesh.material = rock_material
+	var rock_multi := MultiMesh.new()
+	rock_multi.transform_format = MultiMesh.TRANSFORM_3D
+	rock_multi.mesh = rock_mesh
+	rock_multi.instance_count = 32
+	var rock_node := MultiMeshInstance3D.new()
+	rock_node.name = "RoadsideRocks"
+	rock_node.multimesh = rock_multi
+	_generated_world.add_child(rock_node)
+
+	var grass_index := 0
+	var bush_index := 0
+	var rock_index := 0
+	var attempts := 0
+	while (grass_index < 260 or bush_index < 48 or rock_index < 32) and attempts < 1800:
+		attempts += 1
+		var x := rng.randf_range(-extent + 12.0, extent - 12.0)
+		var z := rng.randf_range(-extent + 12.0, extent - 12.0)
+		# Mantém a vegetação fora das pistas e dos acessos laterais.
+		var on_main_road := absf(x) < 20.0 and absf(z) < 220.0
+		var on_cross_road := absf(z + 205.0) < 15.0 and absf(x) < 125.0
+		var on_branch := (absf(x - 108.0) < 15.0 or absf(x + 108.0) < 15.0) and z < -185.0 and z > -extent + 8.0
+		if on_main_road or on_cross_road or on_branch:
+			continue
+		if grass_index < 260:
+			var grass_scale := Vector3(rng.randf_range(0.45, 0.9), rng.randf_range(0.10, 0.20), rng.randf_range(0.45, 0.9))
+			grass_multi.set_instance_transform(grass_index, Transform3D(Basis().scaled(grass_scale), Vector3(x, 0.10, z)))
+			grass_index += 1
+		elif bush_index < 48 and rng.randf() < 0.24:
+			var bush_scale := Vector3(rng.randf_range(0.8, 1.5), rng.randf_range(0.65, 1.15), rng.randf_range(0.8, 1.5))
+			bush_multi.set_instance_transform(bush_index, Transform3D(Basis().scaled(bush_scale), Vector3(x, 0.45, z)))
+			bush_index += 1
+		elif rock_index < 32:
+			var rock_scale := Vector3(rng.randf_range(0.6, 1.2), rng.randf_range(0.35, 0.7), rng.randf_range(0.55, 1.0))
+			rock_multi.set_instance_transform(rock_index, Transform3D(Basis().scaled(rock_scale), Vector3(x, 0.20, z)))
+			rock_index += 1
