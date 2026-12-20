@@ -42,7 +42,7 @@ func _process(delta: float) -> void:
 		var current_speed: float = float(car.get("speed_label_value"))
 		speed_label.text = "%03d km/h" % int(current_speed)
 		gear_label.text = "MARCHA  R" if int(car.get("current_gear")) < 0 else "MARCHA  %d" % int(car.get("current_gear"))
-		var rpm_value: int = int(clampf(current_speed * 42.0 + (Input.get_action_strength("accelerate") * 1800.0), 850.0, 8500.0))
+		var rpm_value: int = int(car.get("engine_rpm_value"))
 		rpm_label.text = "%04d RPM" % rpm_value
 	if Input.is_action_just_pressed("ui_cancel"):
 		if _garage_open:
@@ -91,18 +91,6 @@ func _build_hud() -> void:
 	rpm_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(rpm_label)
 
-	car_label = Label.new()
-	car_label.text = "CARRO 1"
-	car_label.add_theme_font_size_override("font_size", 18)
-	car_label.anchor_left = 0.5
-	car_label.anchor_right = 0.5
-	car_label.offset_left = -85
-	car_label.offset_right = 85
-	car_label.offset_top = 20
-	car_label.offset_bottom = 48
-	car_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(car_label)
-
 	var menu_button := Button.new()
 	menu_button.text = "MENU"
 	menu_button.position = Vector2(20, 20)
@@ -116,9 +104,6 @@ func _build_hud() -> void:
 	garage_button.size = Vector2(150, 44)
 	garage_button.pressed.connect(_open_garage)
 	add_child(garage_button)
-	_add_car_button("1", 0, Vector2(-165, 58))
-	_add_car_button("2", 1, Vector2(-55, 58))
-	_add_car_button("3", 2, Vector2(55, 58))
 
 	if DisplayServer.is_touchscreen_available():
 		_add_hold_button("◀", "steer_left", Vector2(24, -116), Vector2(92, 92), true)
@@ -219,9 +204,15 @@ func _build_garage() -> void:
 	heading.add_theme_font_size_override("font_size", 21)
 	layout.add_child(heading)
 	var hint := Label.new()
-	hint.text = "O carro aparece em 3D e gira enquanto você escolhe."
+	hint.text = "Escolha seu carro e configure o câmbio."
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(hint)
+	var transmission_button := Button.new()
+	transmission_button.name = "TransmissionMode"
+	transmission_button.text = "CÂMBIO: AUTOMÁTICO"
+	transmission_button.custom_minimum_size = Vector2(0, 42)
+	transmission_button.pressed.connect(_toggle_transmission)
+	layout.add_child(transmission_button)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -316,25 +307,22 @@ func _quit_game() -> void:
 	get_tree().paused = false
 	get_tree().quit()
 
-func _add_car_button(caption: String, style_index: int, offset: Vector2) -> void:
-	var button := Button.new()
-	button.text = caption
-	button.position = Vector2(640 + offset.x, 58)
-	button.size = Vector2(104, 42)
-	button.add_theme_font_size_override("font_size", 14)
-	button.pressed.connect(_select_car.bind(style_index))
-	add_child(button)
-
 func _select_car(style_index: int) -> void:
 	if car != null and car.has_method("set_car_style"):
 		car.call("set_car_style", style_index)
 		_update_car_label()
 
 func _update_car_label() -> void:
-	if car_label == null or car == null:
+	pass
+
+func _toggle_transmission() -> void:
+	if car == null or not car.has_method("set_manual_transmission"):
 		return
-	var names: Array[String] = ["Esportivo vermelho", "SUV azul", "Esportivo amarelo", "Rally verde", "Off-road roxo", "Cupê branco", "4x4 grafite", "Supercar azul", "Picape laranja", "Esportivo rosa", "Supra MK4 Twin Turbo", "Charger V8 Blower"]
-	car_label.text = names[clampi(int(car.get("selected_car")), 0, 11)]
+	var enabled: bool = not bool(car.get("manual_transmission"))
+	car.call("set_manual_transmission", enabled)
+	var button := garage_panel.find_child("TransmissionMode", true, false) as Button
+	if button != null:
+		button.text = "CÂMBIO: MANUAL" if enabled else "CÂMBIO: AUTOMÁTICO"
 
 func _add_hold_button(caption: String, action: String, offset: Vector2, dimensions: Vector2, left_side: bool) -> void:
 	var button := Button.new()
@@ -363,5 +351,5 @@ func _release_action(action: String) -> void:
 
 func _exit_tree() -> void:
 	get_tree().paused = false
-	for action in ["accelerate", "brake", "steer_left", "steer_right", "handbrake"]:
+	for action in ["accelerate", "brake", "steer_left", "steer_right", "handbrake", "shift_up", "shift_down"]:
 		Input.action_release(action)
