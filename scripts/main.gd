@@ -9,7 +9,7 @@ var _npc_directions: Array[float] = []
 var _traffic_npcs: Array[Node3D] = []
 var _traffic_speeds: Array[float] = []
 var graphics_quality: int = 1
-var world_size: int = 1
+var world_size: int = 2
 var npc_count: int = 5
 var camera_distance: int = 2
 
@@ -87,7 +87,7 @@ func _build_world() -> void:
 	_traffic_npcs.clear()
 	_traffic_speeds.clear()
 
-	var extent: float = [380.0, 520.0, 700.0][world_size]
+	var extent: float = [520.0, 700.0, 900.0][world_size]
 	var ground_width: float = extent * 2.0 + 40.0
 	var ground_body := StaticBody3D.new()
 	ground_body.name = "Ground"
@@ -116,12 +116,15 @@ func _build_world() -> void:
 	_add_road_markings()
 
 	# Trees stay beside the road; no trees are placed in the middle of the route.
-	for z in range(-180, 181, 30):
+	for z in range(-240, 241, 24):
 		_add_tree(-25.0, float(z))
 		_add_tree(25.0, float(z))
-	for x in range(-180, 181, 45):
-		_add_tree(float(x), -235.0)
-		_add_tree(float(x), 235.0)
+	for x in range(-360, 361, 36):
+		_add_tree(float(x), -255.0)
+		_add_tree(float(x), 255.0)
+	for z in range(-600, 601, 90):
+		_add_tree(-300.0, float(z))
+		_add_tree(300.0, float(z))
 
 	_add_field_vegetation(extent)
 
@@ -367,7 +370,7 @@ func _add_field_vegetation(extent: float) -> void:
 	var grass_multi := MultiMesh.new()
 	grass_multi.transform_format = MultiMesh.TRANSFORM_3D
 	grass_multi.mesh = grass_mesh
-	grass_multi.instance_count = 260
+	grass_multi.instance_count = 1600
 	var grass_node := MultiMeshInstance3D.new()
 	grass_node.name = "GrassDetails"
 	grass_node.multimesh = grass_multi
@@ -383,7 +386,7 @@ func _add_field_vegetation(extent: float) -> void:
 	var bush_multi := MultiMesh.new()
 	bush_multi.transform_format = MultiMesh.TRANSFORM_3D
 	bush_multi.mesh = bush_mesh
-	bush_multi.instance_count = 48
+	bush_multi.instance_count = 180
 	var bush_node := MultiMeshInstance3D.new()
 	bush_node.name = "Bushes"
 	bush_node.multimesh = bush_multi
@@ -399,7 +402,7 @@ func _add_field_vegetation(extent: float) -> void:
 	var rock_multi := MultiMesh.new()
 	rock_multi.transform_format = MultiMesh.TRANSFORM_3D
 	rock_multi.mesh = rock_mesh
-	rock_multi.instance_count = 32
+	rock_multi.instance_count = 100
 	var rock_node := MultiMeshInstance3D.new()
 	rock_node.name = "RoadsideRocks"
 	rock_node.multimesh = rock_multi
@@ -409,7 +412,7 @@ func _add_field_vegetation(extent: float) -> void:
 	var bush_index := 0
 	var rock_index := 0
 	var attempts := 0
-	while (grass_index < 260 or bush_index < 48 or rock_index < 32) and attempts < 1800:
+	while (grass_index < 1600 or bush_index < 180 or rock_index < 100) and attempts < 9000:
 		attempts += 1
 		var x := rng.randf_range(-extent + 12.0, extent - 12.0)
 		var z := rng.randf_range(-extent + 12.0, extent - 12.0)
@@ -419,15 +422,15 @@ func _add_field_vegetation(extent: float) -> void:
 		var on_branch := (absf(x - 108.0) < 15.0 or absf(x + 108.0) < 15.0) and z < -185.0 and z > -extent + 8.0
 		if on_main_road or on_cross_road or on_branch:
 			continue
-		if grass_index < 260:
+		if grass_index < 1600:
 			var grass_scale := Vector3(rng.randf_range(0.45, 0.9), rng.randf_range(0.10, 0.20), rng.randf_range(0.45, 0.9))
 			grass_multi.set_instance_transform(grass_index, Transform3D(Basis().scaled(grass_scale), Vector3(x, 0.10, z)))
 			grass_index += 1
-		elif bush_index < 48 and rng.randf() < 0.24:
+		elif bush_index < 180 and rng.randf() < 0.24:
 			var bush_scale := Vector3(rng.randf_range(0.8, 1.5), rng.randf_range(0.65, 1.15), rng.randf_range(0.8, 1.5))
 			bush_multi.set_instance_transform(bush_index, Transform3D(Basis().scaled(bush_scale), Vector3(x, 0.45, z)))
 			bush_index += 1
-		elif rock_index < 32:
+		elif rock_index < 100:
 			var rock_scale := Vector3(rng.randf_range(0.6, 1.2), rng.randf_range(0.35, 0.7), rng.randf_range(0.55, 1.0))
 			rock_multi.set_instance_transform(rock_index, Transform3D(Basis().scaled(rock_scale), Vector3(x, 0.20, z)))
 			rock_index += 1
