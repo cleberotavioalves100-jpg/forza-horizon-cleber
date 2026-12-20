@@ -2,6 +2,8 @@ extends Control
 
 var car: CharacterBody3D
 var speed_label: Label
+var gear_label: Label
+var rpm_label: Label
 var car_label: Label
 var menu_panel: PanelContainer
 var settings_panel: PanelContainer
@@ -26,6 +28,9 @@ func _process(_delta: float) -> void:
 	if car != null and speed_label != null:
 		var current_speed: float = float(car.get("speed_label_value"))
 		speed_label.text = "%03d km/h" % int(current_speed)
+		gear_label.text = "MARCHA  R" if int(car.get("current_gear")) < 0 else "MARCHA  %d" % int(car.get("current_gear"))
+		var rpm_value: int = int(clampf(current_speed * 42.0 + (Input.get_action_strength("accelerate") * 1800.0), 850.0, 8500.0))
+		rpm_label.text = "%04d RPM" % rpm_value
 	if Input.is_action_just_pressed("ui_cancel"):
 		if settings_panel != null and settings_panel.visible:
 			settings_panel.visible = false
@@ -44,7 +49,32 @@ func _build_hud() -> void:
 	speed_label.offset_top = 22
 	speed_label.offset_bottom = 62
 	speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	speed_label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
 	add_child(speed_label)
+
+	gear_label = Label.new()
+	gear_label.text = "MARCHA  1"
+	gear_label.add_theme_font_size_override("font_size", 19)
+	gear_label.anchor_left = 1.0
+	gear_label.anchor_right = 1.0
+	gear_label.offset_left = -190
+	gear_label.offset_right = -20
+	gear_label.offset_top = 66
+	gear_label.offset_bottom = 94
+	gear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(gear_label)
+
+	rpm_label = Label.new()
+	rpm_label.text = "0850 RPM"
+	rpm_label.add_theme_font_size_override("font_size", 15)
+	rpm_label.anchor_left = 1.0
+	rpm_label.anchor_right = 1.0
+	rpm_label.offset_left = -190
+	rpm_label.offset_right = -20
+	rpm_label.offset_top = 96
+	rpm_label.offset_bottom = 120
+	rpm_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(rpm_label)
 
 	car_label = Label.new()
 	car_label.text = "CARRO 1"
