@@ -226,8 +226,8 @@ func _build_garage() -> void:
 	grid.columns = 2
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(grid)
-	var car_names: Array[String] = ["Esportivo vermelho", "SUV azul", "Esportivo amarelo", "Rally verde", "Off-road roxo", "Cupê branco", "4x4 grafite", "Supercar azul", "Picape laranja", "Esportivo rosa"]
-	for i in range(10):
+	var car_names: Array[String] = ["Esportivo vermelho", "SUV azul", "Esportivo amarelo", "Rally verde", "Off-road roxo", "Cupê branco", "4x4 grafite", "Supercar azul", "Picape laranja", "Esportivo rosa", "Supra MK4 Twin Turbo", "Charger V8 Blower"]
+	for i in range(12):
 		var pick := Button.new()
 		pick.text = "%02d  •  %s" % [i + 1, car_names[i]]
 		pick.custom_minimum_size = Vector2(245, 54)
@@ -333,7 +333,8 @@ func _select_car(style_index: int) -> void:
 func _update_car_label() -> void:
 	if car_label == null or car == null:
 		return
-	car_label.text = "CARRO %d" % (int(car.get("selected_car")) + 1)
+	var names: Array[String] = ["Esportivo vermelho", "SUV azul", "Esportivo amarelo", "Rally verde", "Off-road roxo", "Cupê branco", "4x4 grafite", "Supercar azul", "Picape laranja", "Esportivo rosa", "Supra MK4 Twin Turbo", "Charger V8 Blower"]
+	car_label.text = names[clampi(int(car.get("selected_car")), 0, 11)]
 
 func _add_hold_button(caption: String, action: String, offset: Vector2, dimensions: Vector2, left_side: bool) -> void:
 	var button := Button.new()
