@@ -3,11 +3,19 @@ extends Control
 var car: CharacterBody3D
 var speed_label: Label
 var car_label: Label
-var _buttons: Array[Button] = []
+var menu_panel: PanelContainer
+var settings_panel: PanelContainer
+var graphics_option: OptionButton
+var world_option: OptionButton
+var npc_option: OptionButton
+var _menu_open: bool = false
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_hud()
+	_build_menu()
+	_build_settings()
 
 func set_car(value: CharacterBody3D) -> void:
 	car = value
@@ -17,6 +25,12 @@ func _process(_delta: float) -> void:
 	if car != null and speed_label != null:
 		var current_speed: float = float(car.get("speed_label_value"))
 		speed_label.text = "%03d km/h" % int(current_speed)
+	if Input.is_action_just_pressed("ui_cancel"):
+		if settings_panel != null and settings_panel.visible:
+			settings_panel.visible = false
+			menu_panel.visible = true
+		else:
+			_toggle_menu()
 
 func _build_hud() -> void:
 	speed_label = Label.new()
@@ -43,6 +57,13 @@ func _build_hud() -> void:
 	car_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(car_label)
 
+	var menu_button := Button.new()
+	menu_button.text = "MENU"
+	menu_button.position = Vector2(20, 20)
+	menu_button.size = Vector2(112, 44)
+	menu_button.pressed.connect(_toggle_menu)
+	add_child(menu_button)
+
 	_add_car_button("CARRO 1", 0, Vector2(-165, 58))
 	_add_car_button("CARRO 2", 1, Vector2(-55, 58))
 	_add_car_button("CARRO 3", 2, Vector2(55, 58))
@@ -54,6 +75,112 @@ func _build_hud() -> void:
 		_add_hold_button("ACELERAR", "accelerate", Vector2(-116, -116), Vector2(108, 92), false)
 		_add_hold_button("HAND", "handbrake", Vector2(-116, -220), Vector2(108, 78), false)
 
+func _build_menu() -> void:
+	menu_panel = PanelContainer.new()
+	menu_panel.position = Vector2(20, 76)
+	menu_panel.custom_minimum_size = Vector2(250, 0)
+	menu_panel.visible = false
+	add_child(menu_panel)
+	var layout := VBoxContainer.new()
+	menu_panel.add_child(layout)
+	var title := Label.new()
+	title.text = "PAUSADO"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 22)
+	layout.add_child(title)
+	_add_menu_button(layout, "VOLTAR À PARTIDA", _resume_game)
+	_add_menu_button(layout, "CONFIGURAÇÕES", _open_settings)
+	_add_menu_button(layout, "SAIR DO JOGO", _quit_game)
+
+func _build_settings() -> void:
+	settings_panel = PanelContainer.new()
+	settings_panel.position = Vector2(285, 76)
+	settings_panel.custom_minimum_size = Vector2(300, 0)
+	settings_panel.visible = false
+	add_child(settings_panel)
+	var layout := VBoxContainer.new()
+	settings_panel.add_child(layout)
+	var title := Label.new()
+	title.text = "CONFIGURAÇÕES"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 20)
+	layout.add_child(title)
+
+	layout.add_child(_make_label("Qualidade gráfica"))
+	graphics_option = OptionButton.new()
+	graphics_option.add_item("Baixa", 0)
+	graphics_option.add_item("Média", 1)
+	graphics_option.add_item("Alta", 2)
+	graphics_option.select(1)
+	layout.add_child(graphics_option)
+
+	layout.add_child(_make_label("Tamanho do mundo"))
+	world_option = OptionButton.new()
+	world_option.add_item("Pequeno", 0)
+	world_option.add_item("Médio", 1)
+	world_option.add_item("Grande", 2)
+	world_option.select(1)
+	layout.add_child(world_option)
+
+	layout.add_child(_make_label("NPCs andando"))
+	npc_option = OptionButton.new()
+	npc_option.add_item("Nenhum", 0)
+	npc_option.add_item("5 NPCs", 5)
+	npc_option.add_item("10 NPCs", 10)
+	npc_option.select(1)
+	layout.add_child(npc_option)
+
+	var apply_button := Button.new()
+	apply_button.text = "APLICAR"
+	apply_button.pressed.connect(_apply_settings)
+	layout.add_child(apply_button)
+	var back_button := Button.new()
+	back_button.text = "VOLTAR AO MENU"
+	back_button.pressed.connect(_back_to_menu)
+	layout.add_child(back_button)
+
+func _make_label(caption: String) -> Label:
+	var label := Label.new()
+	label.text = caption
+	return label
+
+func _add_menu_button(parent: VBoxContainer, caption: String, callback: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(220, 42)
+	button.pressed.connect(callback)
+	parent.add_child(button)
+
+func _toggle_menu() -> void:
+	_menu_open = not _menu_open
+	menu_panel.visible = _menu_open
+	settings_panel.visible = false
+	get_tree().paused = _menu_open
+
+func _resume_game() -> void:
+	_menu_open = false
+	menu_panel.visible = false
+	settings_panel.visible = false
+	get_tree().paused = false
+
+func _open_settings() -> void:
+	menu_panel.visible = false
+	settings_panel.visible = true
+
+func _back_to_menu() -> void:
+	settings_panel.visible = false
+	menu_panel.visible = true
+
+func _apply_settings() -> void:
+	var main_scene := get_tree().current_scene
+	if main_scene != null and main_scene.has_method("apply_settings"):
+		main_scene.call("apply_settings", graphics_option.get_selected_id(), world_option.get_selected_id(), npc_option.get_selected_id())
+	_back_to_menu()
+
+func _quit_game() -> void:
+	get_tree().paused = false
+	get_tree().quit()
+
 func _add_car_button(caption: String, style_index: int, offset: Vector2) -> void:
 	var button := Button.new()
 	button.text = caption
@@ -62,7 +189,6 @@ func _add_car_button(caption: String, style_index: int, offset: Vector2) -> void
 	button.add_theme_font_size_override("font_size", 14)
 	button.pressed.connect(_select_car.bind(style_index))
 	add_child(button)
-	_buttons.append(button)
 
 func _select_car(style_index: int) -> void:
 	if car != null and car.has_method("set_car_style"):
@@ -92,7 +218,6 @@ func _add_hold_button(caption: String, action: String, offset: Vector2, dimensio
 	button.button_down.connect(_press_action.bind(action))
 	button.button_up.connect(_release_action.bind(action))
 	add_child(button)
-	_buttons.append(button)
 
 func _press_action(action: String) -> void:
 	Input.action_press(action)
@@ -101,5 +226,6 @@ func _release_action(action: String) -> void:
 	Input.action_release(action)
 
 func _exit_tree() -> void:
+	get_tree().paused = false
 	for action in ["accelerate", "brake", "steer_left", "steer_right", "handbrake"]:
 		Input.action_release(action)
