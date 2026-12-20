@@ -144,7 +144,7 @@ func _build_car_visuals() -> void:
 	cabin_mat.roughness = 0.13
 	_add_ellipsoid(Vector3(0, 1.17 if selected_car != 1 else 1.34, -0.12), Vector3(cabin_size.x * 0.5, cabin_size.y * 0.55, cabin_size.z * 0.5), cabin_mat)
 	_add_box(Vector3(cabin_size.x * 0.76, 0.09, cabin_size.z * 0.72), Vector3(0, 1.48 if selected_car != 1 else 1.72, -0.12), body_color)
- 	_add_box(Vector3(0.10, 0.08, 1.55), Vector3(0, 1.03, -0.12), Color(0.08, 0.08, 0.09))
+	_add_box(Vector3(0.10, 0.08, 1.55), Vector3(0, 1.03, -0.12), Color(0.08, 0.08, 0.09))
 	if selected_car in [3, 5, 7, 9]:
 		_add_box(Vector3(1.55, 0.12, 0.24), Vector3(0, 1.20, 1.78), body_color)
 	if selected_car in [4, 6, 8]:
