@@ -16,6 +16,7 @@ var _engine_player: AudioStreamPlayer
 var _engine_playback: AudioStreamGeneratorPlayback
 var _engine_phase: float = 0.0
 var _engine_time: float = 0.0
+var _rumble_timer: float = 0.0
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
@@ -56,6 +57,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	speed_label_value = abs(speed) * 3.6
 	_update_camera(delta)
+	_update_controller_rumble(delta)
 
 func _process(delta: float) -> void:
 	_update_engine_audio(delta)
@@ -93,54 +95,50 @@ func _build_car() -> void:
 func _build_car_visuals() -> void:
 	for child in _visual_root.get_children():
 		child.queue_free()
+
 	var body_size := Vector3(1.9, 0.58, 3.8)
-	var cabin_size := Vector3(1.45, 0.62, 1.75)
+	var cabin_size := Vector3(1.42, 0.66, 1.72)
 	var body_color := Color(0.82, 0.12, 0.08)
 	var wheel_radius: float = 0.42
 	match selected_car:
 		1:
-			body_size = Vector3(2.0, 0.82, 3.65)
-			cabin_size = Vector3(1.55, 0.82, 1.85)
+			body_size = Vector3(2.0, 0.78, 3.65)
+			cabin_size = Vector3(1.52, 0.78, 1.82)
 			body_color = Color(0.10, 0.36, 0.78)
 			wheel_radius = 0.48
 		2:
 			body_size = Vector3(1.85, 0.52, 3.7)
-			cabin_size = Vector3(1.42, 0.65, 1.7)
+			cabin_size = Vector3(1.40, 0.62, 1.66)
 			body_color = Color(0.92, 0.62, 0.08)
 			wheel_radius = 0.40
 
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = body_color
-	paint.metallic = 0.48
-	paint.roughness = 0.22
+	paint.metallic = 0.55
+	paint.roughness = 0.2
 	paint.clearcoat_enabled = true
-	paint.clearcoat = 0.8
+	paint.clearcoat = 0.9
 
-	var body_mesh := MeshInstance3D.new()
-	var body := BoxMesh.new()
-	body.size = body_size
-	body_mesh.mesh = body
-	body_mesh.position.y = 0.62
-	body_mesh.material_override = paint
-	_visual_root.add_child(body_mesh)
+	# Rounded lower body, hood and rear deck make the silhouette less boxy.
+	_add_ellipsoid(Vector3(0, 0.66, 0), Vector3(0.98, 0.30, 1.92), paint)
+	_add_ellipsoid(Vector3(0, 0.76, -1.05), Vector3(0.91, 0.22, 0.82), paint)
+	_add_ellipsoid(Vector3(0, 0.75, 1.30), Vector3(0.88, 0.20, 0.53), paint)
 
-	var cabin_mesh := MeshInstance3D.new()
-	var cabin := BoxMesh.new()
-	cabin.size = cabin_size
-	cabin_mesh.mesh = cabin
-	cabin_mesh.position = Vector3(0, 1.15 if selected_car != 1 else 1.35, -0.15)
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.035, 0.09, 0.13)
-	glass.metallic = 0.35
-	glass.roughness = 0.12
-	cabin_mesh.material_override = glass
-	_visual_root.add_child(cabin_mesh)
+	var cabin_mat := StandardMaterial3D.new()
+	cabin_mat.albedo_color = Color(0.035, 0.085, 0.12)
+	cabin_mat.metallic = 0.42
+	cabin_mat.roughness = 0.13
+	_add_ellipsoid(Vector3(0, 1.17 if selected_car != 1 else 1.34, -0.12), Vector3(cabin_size.x * 0.5, cabin_size.y * 0.55, cabin_size.z * 0.5), cabin_mat)
+	_add_box(Vector3(cabin_size.x * 0.76, 0.09, cabin_size.z * 0.72), Vector3(0, 1.48 if selected_car != 1 else 1.72, -0.12), body_color)
+	_add_box(Vector3(0.10, 0.08, 1.55), Vector3(0, 1.03, -0.12), Color(0.08, 0.08, 0.09))
 
-	# Front and rear bumpers, grille, mirrors and lights.
-	_add_box(Vector3(1.72, 0.18, 0.18), Vector3(0, 0.38, -1.94), Color(0.08, 0.08, 0.09))
-	_add_box(Vector3(1.72, 0.18, 0.18), Vector3(0, 0.38, 1.94), Color(0.08, 0.08, 0.09))
-	_add_box(Vector3(0.72, 0.18, 0.035), Vector3(0, 0.53, -2.035), Color(0.025, 0.025, 0.03))
+	# Front and rear bumpers, grille, mirrors, side skirts and lights.
+	_add_box(Vector3(1.72, 0.17, 0.18), Vector3(0, 0.40, -1.94), Color(0.07, 0.07, 0.08))
+	_add_box(Vector3(1.72, 0.17, 0.18), Vector3(0, 0.40, 1.94), Color(0.07, 0.07, 0.08))
+	_add_box(Vector3(0.72, 0.18, 0.04), Vector3(0, 0.55, -2.035), Color(0.02, 0.02, 0.025))
 	for x in [-0.98, 0.98]:
+		_add_box(Vector3(0.08, 0.16, 2.25), Vector3(x, 0.43, 0.0), Color(0.10, 0.10, 0.11))
+		_add_ellipsoid(Vector3(x * 0.98, 1.10, -0.72), Vector3(0.16, 0.10, 0.22), paint)
 		for z in [-1.25, 1.25]:
 			var wheel := MeshInstance3D.new()
 			var cylinder := CylinderMesh.new()
@@ -164,15 +162,26 @@ func _build_car_visuals() -> void:
 			hub.position = Vector3(x * 1.01, wheel_radius, z)
 			hub.rotation_degrees.z = 90
 			var hub_mat := StandardMaterial3D.new()
-			hub_mat.albedo_color = Color(0.55, 0.58, 0.62)
-			hub_mat.metallic = 0.85
-			hub_mat.roughness = 0.2
+			hub_mat.albedo_color = Color(0.62, 0.65, 0.70)
+			hub_mat.metallic = 0.9
+			hub_mat.roughness = 0.18
 			hub.material_override = hub_mat
 			_visual_root.add_child(hub)
 
 	for x in [-0.62, 0.62]:
-		_add_box(Vector3(0.32, 0.12, 0.045), Vector3(x, 0.72, -1.94), Color(1.0, 0.93, 0.72), true)
+		_add_box(Vector3(0.32, 0.12, 0.045), Vector3(x, 0.72, -1.94), Color(1.0, 0.94, 0.76), true)
 		_add_box(Vector3(0.28, 0.12, 0.045), Vector3(x, 0.68, 1.94), Color(0.8, 0.025, 0.02), true)
+
+func _add_ellipsoid(at: Vector3, dimensions: Vector3, material: Material) -> void:
+	var part := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.0
+	sphere.height = 2.0
+	part.mesh = sphere
+	part.position = at
+	part.scale = dimensions
+	part.material_override = material
+	_visual_root.add_child(part)
 
 func _add_box(dimensions: Vector3, at: Vector3, color: Color, emissive: bool = false) -> void:
 	var mesh_instance := MeshInstance3D.new()
@@ -192,17 +201,34 @@ func _add_box(dimensions: Vector3, at: Vector3, color: Color, emissive: bool = f
 func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "ForzaChaseCamera"
-	camera.position = Vector3(0, 4.8, 9.5)
-	camera.fov = 76.0
+	camera.fov = 78.0
 	camera.current = true
 	add_child(camera)
+	camera.position = Vector3(0, 6.2, 13.5)
 
 func _update_camera(delta: float) -> void:
 	if camera == null:
 		return
-	var desired: Vector3 = global_position + global_transform.basis * Vector3(0, 4.8, 9.5)
-	camera.global_position = camera.global_position.lerp(desired, clampf(delta * 4.5, 0.0, 1.0))
-	camera.look_at(global_position + Vector3(0, 1.0, 0), Vector3.UP)
+	var speed_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
+	var camera_offset := Vector3(0, 5.8 + speed_factor * 1.0, 12.5 + speed_factor * 2.5)
+	var desired: Vector3 = global_position + global_transform.basis * camera_offset
+	camera.global_position = camera.global_position.lerp(desired, clampf(delta * 2.8, 0.0, 1.0))
+	var look_ahead: Vector3 = -global_transform.basis.z * (2.0 + speed_factor * 4.0)
+	camera.look_at(global_position + Vector3(0, 1.0, 0) + look_ahead, Vector3.UP)
+
+func _update_controller_rumble(delta: float) -> void:
+	var speed_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
+	_rumble_timer -= delta
+	if _rumble_timer > 0.0:
+		return
+	_rumble_timer = 0.14
+	if speed_factor < 0.55:
+		for device in Input.get_connected_joypads():
+			Input.stop_joy_vibration(device)
+		return
+	var intensity: float = clampf((speed_factor - 0.45) * 0.45, 0.04, 0.24)
+	for device in Input.get_connected_joypads():
+		Input.start_joy_vibration(device, intensity * 0.45, intensity, 0.18)
 
 func _build_engine_audio() -> void:
 	_engine_player = AudioStreamPlayer.new()
