@@ -6,6 +6,8 @@ const MobileHud = preload("res://scripts/mobile_hud.gd")
 var _generated_world: Node3D
 var _npcs: Array[Node3D] = []
 var _npc_directions: Array[float] = []
+var _traffic_npcs: Array[Node3D] = []
+var _traffic_speeds: Array[float] = []
 var graphics_quality: int = 1
 var world_size: int = 1
 var npc_count: int = 5
@@ -45,6 +47,7 @@ func _process(_delta: float) -> void:
 		elif Input.is_action_just_pressed("car_3"):
 			car.set_car_style(2)
 	_update_npcs(_delta)
+	_update_traffic_npcs(_delta)
 
 func _add_key_action(action: String, keys: Array) -> void:
 	if not InputMap.has_action(action):
@@ -76,6 +79,8 @@ func _build_world() -> void:
 	add_child(_generated_world)
 	_npcs.clear()
 	_npc_directions.clear()
+	_traffic_npcs.clear()
+	_traffic_speeds.clear()
 
 	var extent: float = [260.0, 380.0, 520.0][world_size]
 	var ground_width: float = extent * 2.0 + 40.0
@@ -138,6 +143,7 @@ func _build_world() -> void:
 	_generated_world.add_child(world_env)
 
 	_create_walking_npcs()
+	_create_traffic_npcs()
 
 func _add_map_fences(extent: float) -> void:
 	var fence_material := StandardMaterial3D.new()
@@ -178,6 +184,49 @@ func _add_fence_line(center: Vector3, length: float, along_x: bool, material: Ma
 		post.material_override = material
 		post.position = center + (Vector3(offset, 1.0, 0) if along_x else Vector3(0, 1.0, offset))
 		_generated_world.add_child(post)
+
+
+func _create_traffic_npcs() -> void:
+	# A few lightweight traffic cars move along the main road.
+	var colors: Array[Color] = [Color(0.08, 0.30, 0.78), Color(0.82, 0.78, 0.62), Color(0.12, 0.48, 0.22)]
+	for i in range(3):
+		var npc_car := Node3D.new()
+		npc_car.name = "TrafficCar_%02d" % i
+		npc_car.position = Vector3(-7.0 if i % 2 == 0 else 7.0, 0.0, -150.0 + float(i) * 115.0)
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = colors[i]
+		paint.metallic = 0.38
+		paint.roughness = 0.28
+		var body := MeshInstance3D.new()
+		var body_mesh := BoxMesh.new()
+		body_mesh.size = Vector3(2.0, 0.62, 4.0)
+		body.mesh = body_mesh
+		body.position.y = 0.72
+		body.material_override = paint
+		npc_car.add_child(body)
+		var cabin := MeshInstance3D.new()
+		var cabin_mesh := BoxMesh.new()
+		cabin_mesh.size = Vector3(1.45, 0.62, 1.8)
+		cabin.mesh = cabin_mesh
+		cabin.position = Vector3(0, 1.30, -0.10)
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color(0.035, 0.075, 0.10)
+		glass.metallic = 0.3
+		glass.roughness = 0.16
+		cabin.material_override = glass
+		npc_car.add_child(cabin)
+		_generated_world.add_child(npc_car)
+		_traffic_npcs.append(npc_car)
+		_traffic_speeds.append(12.0 + float(i) * 2.0 if i % 2 == 0 else -10.0 - float(i))
+
+func _update_traffic_npcs(delta: float) -> void:
+	for i in range(_traffic_npcs.size()):
+		var traffic_car: Node3D = _traffic_npcs[i]
+		traffic_car.position.z += _traffic_speeds[i] * delta
+		if traffic_car.position.z > 215.0:
+			traffic_car.position.z = -215.0
+		elif traffic_car.position.z < -215.0:
+			traffic_car.position.z = 215.0
 
 func _create_walking_npcs() -> void:
 	for i in range(npc_count):
