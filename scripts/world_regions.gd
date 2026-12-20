@@ -43,6 +43,12 @@ static func _add_village(parent: Node3D) -> void:
 		_box(parent, "VillageHouse_%d" % i, p, Vector3(24, 6.4, 20), palette[i % palette.size()])
 		_box(parent, "VillageRoof_%d" % i, p + Vector3(0, 3.8, 0), Vector3(26, 1.2, 22), Color(0.42, 0.17, 0.12))
 		_box(parent, "VillageDoor_%d" % i, p + Vector3(0, -1.2, 10.1), Vector3(2.4, 3.2, 0.25), Color(0.20, 0.12, 0.08))
+		# Janelas com molduras e peitoris para fachadas menos chapadas.
+		for side in [-1.0, 1.0]:
+			_box(parent, "VillageWindow_%d_%d" % [i, int(side)], p + Vector3(side * 7.0, 0.2, 10.16), Vector3(4.2, 2.5, 0.18), Color(0.045, 0.12, 0.17))
+			_box(parent, "VillageWindowFrame_%d_%d" % [i, int(side)], p + Vector3(side * 7.0, 0.2, 10.28), Vector3(4.55, 2.82, 0.08), Color(0.88, 0.82, 0.69))
+			_box(parent, "VillageWindowSill_%d_%d" % [i, int(side)], p + Vector3(side * 7.0, -1.25, 10.34), Vector3(5.0, 0.18, 0.35), Color(0.68, 0.63, 0.54))
+		_box(parent, "VillageRoofEave_%d" % i, p + Vector3(0, 3.35, 0), Vector3(27.0, 0.22, 23.0), Color(0.55, 0.23, 0.16))
 
 static func _add_festival(parent: Node3D) -> void:
 	_box(parent, "FestivalAccessRoad", Vector3(-190, 0.08, -205), Vector3(150, 0.14, 16), Color(0.105, 0.11, 0.12))
