@@ -1,0 +1,51 @@
+extends RefCounted
+class_name WorldRegions
+
+static func build(parent: Node3D, extent: float) -> void:
+	_add_coast(parent, extent)
+	_add_village(parent)
+	_add_festival(parent)
+
+static func _box(parent: Node3D, name: String, pos: Vector3, dims: Vector3, color: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.name = name
+	var mesh := BoxMesh.new()
+	mesh.size = dims
+	node.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.9
+	node.material_override = mat
+	node.position = pos
+	parent.add_child(node)
+	return node
+
+static func _add_coast(parent: Node3D, extent: float) -> void:
+	var water_x := extent * 0.70
+	_box(parent, "CoastalWater", Vector3(water_x + (extent - water_x) * 0.5, -0.025, 40.0), Vector3((extent - water_x) + 12.0, 0.04, extent * 1.55), Color(0.035, 0.34, 0.55))
+	_box(parent, "SandyShore", Vector3(water_x - 7.0, 0.005, 40.0), Vector3(14.0, 0.06, extent * 1.55), Color(0.76, 0.66, 0.43))
+	# Small marina buildings on the land side of the coast.
+	for i in range(3):
+		var z := -105.0 + float(i) * 95.0
+		_box(parent, "MarinaBuilding_%d" % i, Vector3(water_x - 42.0, 3.0, z), Vector3(18.0, 6.0, 15.0), [Color(0.83, 0.78, 0.65), Color(0.72, 0.75, 0.77), Color(0.86, 0.82, 0.70)][i])
+		_box(parent, "MarinaRoof_%d" % i, Vector3(water_x - 42.0, 6.7, z), Vector3(19.0, 1.2, 16.0), Color(0.48, 0.18, 0.12))
+
+static func _add_village(parent: Node3D) -> void:
+	var palette: Array[Color] = [Color(0.78, 0.60, 0.43), Color(0.76, 0.73, 0.61), Color(0.64, 0.70, 0.68), Color(0.82, 0.75, 0.61)]
+	var positions: Array[Vector3] = [
+		Vector3(150, 3.2, -265), Vector3(195, 3.2, -265),
+		Vector3(150, 3.2, -145), Vector3(195, 3.2, -145),
+		Vector3(245, 3.2, -205)
+	]
+	for i in range(positions.size()):
+		var p := positions[i]
+		_box(parent, "VillageHouse_%d" % i, p, Vector3(24, 6.4, 20), palette[i % palette.size()])
+		_box(parent, "VillageRoof_%d" % i, p + Vector3(0, 3.8, 0), Vector3(26, 1.2, 22), Color(0.42, 0.17, 0.12))
+		_box(parent, "VillageDoor_%d" % i, p + Vector3(0, -1.2, 10.1), Vector3(2.4, 3.2, 0.25), Color(0.20, 0.12, 0.08))
+
+static func _add_festival(parent: Node3D) -> void:
+	_box(parent, "FestivalPaddock", Vector3(-225, 0.10, -205), Vector3(105, 0.20, 76), Color(0.22, 0.23, 0.24))
+	_box(parent, "FestivalStage", Vector3(-225, 2.0, -238), Vector3(42, 4.0, 8), Color(0.12, 0.16, 0.22))
+	_box(parent, "FestivalArchTop", Vector3(-225, 9.0, -205), Vector3(34, 2.0, 2.0), Color(0.05, 0.55, 0.78))
+	_box(parent, "FestivalArchLeft", Vector3(-241, 4.5, -205), Vector3(2.0, 9.0, 2.0), Color(0.05, 0.55, 0.78))
+	_box(parent, "FestivalArchRight", Vector3(-209, 4.5, -205), Vector3(2.0, 9.0, 2.0), Color(0.05, 0.55, 0.78))
