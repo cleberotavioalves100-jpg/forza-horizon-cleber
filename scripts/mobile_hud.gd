@@ -19,12 +19,25 @@ func _ready() -> void:
 	_build_hud()
 	_build_menu()
 	_build_settings()
+	_build_garage()
 
 func set_car(value: CharacterBody3D) -> void:
 	car = value
 	_update_car_label()
 
-func _process(_delta: float) -> void:
+var garage_panel: PanelContainer
+var _garage_open: bool = false
+var _saved_car_position: Vector3
+var _saved_car_rotation: Vector3
+var _saved_camera_position: Vector3
+
+func _process(delta: float) -> void:
+	if _garage_open and car != null:
+		car.rotate_y(delta * 0.42)
+		var preview_camera = car.get("camera")
+		if preview_camera != null:
+			preview_camera.global_position = car.global_position + Vector3(0, 4.0, 9.5)
+			preview_camera.look_at(car.global_position + Vector3(0, 0.8, 0), Vector3.UP)
 	if car != null and speed_label != null:
 		var current_speed: float = float(car.get("speed_label_value"))
 		speed_label.text = "%03d km/h" % int(current_speed)
@@ -32,7 +45,9 @@ func _process(_delta: float) -> void:
 		var rpm_value: int = int(clampf(current_speed * 42.0 + (Input.get_action_strength("accelerate") * 1800.0), 850.0, 8500.0))
 		rpm_label.text = "%04d RPM" % rpm_value
 	if Input.is_action_just_pressed("ui_cancel"):
-		if settings_panel != null and settings_panel.visible:
+		if _garage_open:
+			_close_garage()
+		elif settings_panel != null and settings_panel.visible:
 			settings_panel.visible = false
 			menu_panel.visible = true
 		else:
@@ -95,9 +110,15 @@ func _build_hud() -> void:
 	menu_button.pressed.connect(_toggle_menu)
 	add_child(menu_button)
 
-	_add_car_button("CARRO 1", 0, Vector2(-165, 58))
-	_add_car_button("CARRO 2", 1, Vector2(-55, 58))
-	_add_car_button("CARRO 3", 2, Vector2(55, 58))
+	var garage_button := Button.new()
+	garage_button.text = "GARAGEM 3D"
+	garage_button.position = Vector2(145, 20)
+	garage_button.size = Vector2(150, 44)
+	garage_button.pressed.connect(_open_garage)
+	add_child(garage_button)
+	_add_car_button("1", 0, Vector2(-165, 58))
+	_add_car_button("2", 1, Vector2(-55, 58))
+	_add_car_button("3", 2, Vector2(55, 58))
 
 	if DisplayServer.is_touchscreen_available():
 		_add_hold_button("◀", "steer_left", Vector2(24, -116), Vector2(92, 92), true)
@@ -177,6 +198,81 @@ func _build_settings() -> void:
 	back_button.text = "VOLTAR AO MENU"
 	back_button.pressed.connect(_back_to_menu)
 	layout.add_child(back_button)
+
+func _build_garage() -> void:
+	garage_panel = PanelContainer.new()
+	garage_panel.anchor_left = 0.5
+	garage_panel.anchor_right = 0.5
+	garage_panel.anchor_top = 0.5
+	garage_panel.anchor_bottom = 0.5
+	garage_panel.offset_left = -270
+	garage_panel.offset_right = 270
+	garage_panel.offset_top = -245
+	garage_panel.offset_bottom = 245
+	garage_panel.visible = false
+	add_child(garage_panel)
+	var layout := VBoxContainer.new()
+	garage_panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = "GARAGEM 3D  •  ESCOLHA SEU CARRO"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 21)
+	layout.add_child(heading)
+	var hint := Label.new()
+	hint.text = "O carro aparece em 3D e gira enquanto você escolhe."
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(hint)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(grid)
+	var car_names: Array[String] = ["Esportivo vermelho", "SUV azul", "Esportivo amarelo", "Rally verde", "Off-road roxo", "Cupê branco", "4x4 grafite", "Supercar azul", "Picape laranja", "Esportivo rosa"]
+	for i in range(10):
+		var pick := Button.new()
+		pick.text = "%02d  •  %s" % [i + 1, car_names[i]]
+		pick.custom_minimum_size = Vector2(245, 54)
+		pick.pressed.connect(_select_garage_car.bind(i))
+		grid.add_child(pick)
+	var close_button := Button.new()
+	close_button.text = "VOLTAR A DIRIGIR"
+	close_button.custom_minimum_size = Vector2(0, 44)
+	close_button.pressed.connect(_close_garage)
+	layout.add_child(close_button)
+
+func _open_garage() -> void:
+	if car == null or _garage_open:
+		return
+	_saved_car_position = car.global_position
+	_saved_car_rotation = car.global_rotation
+	var preview_camera = car.get("camera")
+	if preview_camera != null:
+		_saved_camera_position = preview_camera.global_position
+	car.set("speed", 0.0)
+	car.global_position = Vector3(0, 1.1, 30)
+	car.global_rotation = Vector3.ZERO
+	garage_panel.visible = true
+	_menu_open = true
+	_garage_open = true
+	get_tree().paused = true
+	_update_car_label()
+
+func _select_garage_car(style_index: int) -> void:
+	_select_car(style_index)
+
+func _close_garage() -> void:
+	if not _garage_open:
+		return
+	if car != null:
+		car.global_position = _saved_car_position
+		car.global_rotation = _saved_car_rotation
+		var preview_camera = car.get("camera")
+		if preview_camera != null:
+			preview_camera.global_position = _saved_camera_position
+	garage_panel.visible = false
+	_garage_open = false
+	_menu_open = false
+	get_tree().paused = false
+	_update_car_label()
 
 func _make_label(caption: String) -> Label:
 	var label := Label.new()
