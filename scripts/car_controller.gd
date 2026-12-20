@@ -15,6 +15,7 @@ var selected_car: int = 0
 var _engine_player: AudioStreamPlayer
 var _engine_playback: AudioStreamGeneratorPlayback
 var _engine_phase: float = 0.0
+var _engine_secondary_phase: float = 0.0
 var _engine_time: float = 0.0
 var _rumble_timer: float = 0.0
 var camera_distance_mode: int = 1
@@ -392,10 +393,39 @@ func _update_engine_audio(delta: float) -> void:
 	var frames: int = _engine_playback.get_frames_available()
 	var rpm_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
 	var throttle_input: float = Input.get_action_strength("accelerate")
+	# Cada carro tem uma assinatura sonora própria, gerada em tempo real.
 	var frequency: float = 42.0 + rpm_factor * 115.0 + throttle_input * 48.0
 	var amplitude: float = 0.025 + rpm_factor * 0.075 + throttle_input * 0.055
+	var fundamental_mix: float = 0.72
+	var harmonic_mix: float = 0.20
+	var low_mix: float = 0.08
+	var extra_tone: float = 0.0
+	var extra_mix: float = 0.0
+	match selected_car:
+		10: # Supra MK4: motor mais agudo e assobio dos dois turbos.
+			frequency *= 1.16
+			fundamental_mix = 0.56
+			harmonic_mix = 0.24
+			extra_tone = 520.0 + rpm_factor * 950.0 + throttle_input * 700.0
+			extra_mix = 0.18
+		11: # Charger: ronco grave de V8 com o zumbido do blower.
+			frequency *= 0.72
+			fundamental_mix = 0.62
+			harmonic_mix = 0.32
+			low_mix = 0.12
+			extra_tone = 180.0 + rpm_factor * 430.0 + throttle_input * 320.0
+			extra_mix = 0.13
+		1, 4, 6, 8:
+			frequency *= 0.84
+			low_mix = 0.14
+		2, 3, 5, 7, 9:
+			frequency *= 1.08
+			harmonic_mix = 0.25
 	for i in range(frames):
-		var wave: float = sin(_engine_phase) * 0.72 + sin(_engine_phase * 2.03) * 0.20 + sin(_engine_phase * 0.5) * 0.08
+		var wave: float = sin(_engine_phase) * fundamental_mix + sin(_engine_phase * 2.03) * harmonic_mix + sin(_engine_phase * 0.5) * low_mix
+		if extra_mix > 0.0:
+			wave += sin(_engine_secondary_phase) * extra_mix
 		var sample: float = wave * amplitude
 		_engine_playback.push_frame(Vector2(sample, sample))
 		_engine_phase = fmod(_engine_phase + TAU * frequency / 22050.0, TAU)
+		_engine_secondary_phase = fmod(_engine_secondary_phase + TAU * extra_tone / 22050.0, TAU)
