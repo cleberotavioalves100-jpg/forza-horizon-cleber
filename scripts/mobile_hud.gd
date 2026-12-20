@@ -34,6 +34,13 @@ func set_car(value: CharacterBody3D) -> void:
 	_update_transmission_hud_button()
 
 func _process(delta: float) -> void:
+	if Input.is_action_just_pressed("toggle_transmission"):
+		_toggle_transmission()
+	if Input.is_action_just_pressed("open_garage"):
+		if _garage_open:
+			_close_garage()
+		elif not _menu_open:
+			_open_garage()
 	if _garage_open and car != null:
 		car.rotate_y(delta * 0.42)
 		var preview_camera = car.get("camera")
@@ -98,16 +105,22 @@ func _build_hud() -> void:
 	add_child(rpm_label)
 
 	var menu_button := Button.new()
-	menu_button.text = "MENU"
+	menu_button.name = "MenuCircleButton"
+	menu_button.text = "☰"
 	menu_button.position = Vector2(20, 20)
-	menu_button.size = Vector2(112, 44)
+	menu_button.size = Vector2(54, 54)
+	_style_circle_button(menu_button)
+	menu_button.tooltip_text = "Menu (Start)"
 	menu_button.pressed.connect(_toggle_menu)
 	add_child(menu_button)
 
 	var garage_button := Button.new()
-	garage_button.text = "GARAGEM 3D"
-	garage_button.position = Vector2(145, 20)
-	garage_button.size = Vector2(150, 44)
+	garage_button.name = "GarageCircleButton"
+	garage_button.text = "▦"
+	garage_button.position = Vector2(84, 20)
+	garage_button.size = Vector2(54, 54)
+	_style_circle_button(garage_button)
+	garage_button.tooltip_text = "Garagem (R3)"
 	garage_button.pressed.connect(_open_garage)
 	add_child(garage_button)
 
@@ -120,8 +133,10 @@ func _build_hud() -> void:
 
 	transmission_hud_button = Button.new()
 	transmission_hud_button.name = "TransmissionHudButton"
-	transmission_hud_button.position = Vector2(20, 72)
-	transmission_hud_button.size = Vector2(190, 40)
+	transmission_hud_button.position = Vector2(148, 20)
+	transmission_hud_button.size = Vector2(54, 54)
+	_style_circle_button(transmission_hud_button)
+	transmission_hud_button.tooltip_text = "Câmbio automático/manual (M / Y / Triângulo)"
 	transmission_hud_button.pressed.connect(_toggle_transmission)
 	add_child(transmission_hud_button)
 	_update_transmission_hud_button()
@@ -363,7 +378,26 @@ func _update_transmission_hud_button() -> void:
 	if transmission_hud_button == null:
 		return
 	var is_manual: bool = car != null and bool(car.get("manual_transmission"))
-	transmission_hud_button.text = "CÂMBIO: MANUAL" if is_manual else "CÂMBIO: AUTOMÁTICO"
+	transmission_hud_button.text = "M" if is_manual else "A"
+
+func _style_circle_button(button: Button) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.035, 0.045, 0.06, 0.88)
+	normal.border_color = Color(0.72, 0.78, 0.86, 0.95)
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(28)
+	normal.content_margin_left = 4.0
+	normal.content_margin_right = 4.0
+	normal.content_margin_top = 4.0
+	normal.content_margin_bottom = 4.0
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.12, 0.24, 0.34, 0.96)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.20, 0.38, 0.50, 1.0)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_font_size_override("font_size", 23)
 
 func _add_hold_button(caption: String, action: String, offset: Vector2, dimensions: Vector2, left_side: bool) -> void:
 	var button := Button.new()
