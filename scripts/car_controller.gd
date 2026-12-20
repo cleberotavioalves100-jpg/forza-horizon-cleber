@@ -406,7 +406,7 @@ func respawn_to(position_to: Vector3 = Vector3(0, 1.1, 30), rotation_to: Vector3
 	speed = 0.0
 	current_gear = 1
 	if camera != null:
-		camera.global_position = global_position + Vector3(0, 6.2, 13.5)
+		camera.global_position = global_position + Vector3(0, 4.8, 10.0)
 
 func _add_joy_axis(action: String, axis_number: int, direction: float) -> void:
 	var event := InputEventJoypadMotion.new()
@@ -430,8 +430,8 @@ func _update_camera(delta: float) -> void:
 	var speed_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
 	camera.fov = lerpf(camera.fov, 78.0 + speed_factor * 7.0, clampf(delta * 2.0, 0.0, 1.0))
 	# A câmera fica independente do carro e acompanha a direção com suavidade.
-	var base_distance: float = [8.5, 12.5, 17.5][camera_distance_mode]
-	var camera_offset := Vector3(0, base_distance * 0.46 + speed_factor * 1.0, base_distance + speed_factor * 2.5)
+	var base_distance: float = [5.5, 7.5, 9.5][camera_distance_mode]
+	var camera_offset := Vector3(0, base_distance * 0.42 + speed_factor * 1.2, base_distance + speed_factor * 4.0)
 	var desired: Vector3 = global_position + global_transform.basis * camera_offset
 	var follow_amount: float = clampf(delta * 5.0, 0.0, 1.0)
 	camera.global_position = camera.global_position.lerp(desired, follow_amount)
