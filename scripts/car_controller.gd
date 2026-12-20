@@ -219,6 +219,31 @@ func _build_car_visuals() -> void:
 			hub_mat.roughness = 0.18
 			hub.material_override = hub_mat
 			rolling_node.add_child(hub)
+			# Disco de freio e pinça visíveis atrás dos raios, com geometria econômica.
+			var brake_disc := MeshInstance3D.new()
+			var brake_disc_mesh := CylinderMesh.new()
+			brake_disc_mesh.top_radius = wheel_radius * 0.70
+			brake_disc_mesh.bottom_radius = wheel_radius * 0.70
+			brake_disc_mesh.height = 0.035
+			brake_disc.mesh = brake_disc_mesh
+			brake_disc.position.x = signf(x) * 0.125
+			brake_disc.rotation_degrees.z = 90
+			var brake_material := StandardMaterial3D.new()
+			brake_material.albedo_color = Color(0.34, 0.36, 0.38)
+			brake_material.metallic = 0.86
+			brake_material.roughness = 0.38
+			brake_disc.material_override = brake_material
+			rolling_node.add_child(brake_disc)
+			var caliper := MeshInstance3D.new()
+			var caliper_mesh := BoxMesh.new()
+			caliper_mesh.size = Vector3(0.10, wheel_radius * 0.52, 0.16)
+			caliper.mesh = caliper_mesh
+			caliper.position = Vector3(signf(x) * 0.17, -wheel_radius * 0.28, wheel_radius * 0.30)
+			var caliper_material := StandardMaterial3D.new()
+			caliper_material.albedo_color = Color(0.68, 0.12, 0.045)
+			caliper_material.roughness = 0.5
+			caliper.material_override = caliper_material
+			rolling_node.add_child(caliper)
 			# Raios metálicos simples deixam as rodas mais definidas sem usar texturas pesadas.
 			var spoke_material := StandardMaterial3D.new()
 			spoke_material.albedo_color = Color(0.72, 0.75, 0.79)
