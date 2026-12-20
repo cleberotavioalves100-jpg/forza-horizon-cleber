@@ -3,6 +3,13 @@ extends Node3D
 const CarController = preload("res://scripts/car_controller.gd")
 const MobileHud = preload("res://scripts/mobile_hud.gd")
 
+var _generated_world: Node3D
+var _npcs: Array[Node3D] = []
+var _npc_directions: Array[float] = []
+var graphics_quality: int = 1
+var world_size: int = 1
+var npc_count: int = 5
+
 func _ready() -> void:
 	_setup_input()
 	_build_world()
@@ -29,14 +36,14 @@ func _setup_input() -> void:
 
 func _process(_delta: float) -> void:
 	var car = get_node_or_null("PlayerCar")
-	if car == null:
-		return
-	if Input.is_action_just_pressed("car_1"):
-		car.set_car_style(0)
-	elif Input.is_action_just_pressed("car_2"):
-		car.set_car_style(1)
-	elif Input.is_action_just_pressed("car_3"):
-		car.set_car_style(2)
+	if car != null:
+		if Input.is_action_just_pressed("car_1"):
+			car.set_car_style(0)
+		elif Input.is_action_just_pressed("car_2"):
+			car.set_car_style(1)
+		elif Input.is_action_just_pressed("car_3"):
+			car.set_car_style(2)
+	_update_npcs(_delta)
 
 func _add_key_action(action: String, keys: Array) -> void:
 	if not InputMap.has_action(action):
@@ -47,13 +54,29 @@ func _add_key_action(action: String, keys: Array) -> void:
 		if not InputMap.action_has_event(action, event):
 			InputMap.action_add_event(action, event)
 
+func apply_settings(new_graphics: int, new_world_size: int, new_npc_count: int) -> void:
+	graphics_quality = clampi(new_graphics, 0, 2)
+	world_size = clampi(new_world_size, 0, 2)
+	npc_count = clampi(new_npc_count, 0, 10)
+	_build_world()
+
 func _build_world() -> void:
+	if _generated_world != null and is_instance_valid(_generated_world):
+		_generated_world.queue_free()
+	_generated_world = Node3D.new()
+	_generated_world.name = "GeneratedWorld"
+	add_child(_generated_world)
+	_npcs.clear()
+	_npc_directions.clear()
+
+	var extent: float = [260.0, 380.0, 520.0][world_size]
+	var ground_width: float = extent * 2.0 + 40.0
 	var ground_body := StaticBody3D.new()
 	ground_body.name = "Ground"
-	add_child(ground_body)
+	_generated_world.add_child(ground_body)
 	var ground_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(650, 650)
+	plane.size = Vector2(ground_width, ground_width)
 	ground_mesh.mesh = plane
 	var ground_material := StandardMaterial3D.new()
 	ground_material.albedo_color = Color(0.20, 0.38, 0.18)
@@ -62,32 +85,34 @@ func _build_world() -> void:
 	ground_body.add_child(ground_mesh)
 	var ground_collision := CollisionShape3D.new()
 	var ground_shape := BoxShape3D.new()
-	ground_shape.size = Vector3(650, 0.2, 650)
+	ground_shape.size = Vector3(ground_width, 0.2, ground_width)
 	ground_collision.shape = ground_shape
 	ground_collision.position.y = -0.1
 	ground_body.add_child(ground_collision)
 
-	# Wider main road and connected side roads.
 	_add_road_segment(Vector3(0, 0.02, 0), Vector3(32, 0.12, 420))
 	_add_road_segment(Vector3(0, 0.025, -205), Vector3(230, 0.12, 24))
 	_add_road_segment(Vector3(108, 0.025, -205), Vector3(24, 0.12, 180))
 	_add_road_segment(Vector3(-108, 0.025, -205), Vector3(24, 0.12, 180))
 	_add_road_markings()
 
-	# Low-cost scenery: repeated primitive trees and distant hills.
-	for z in range(-280, 181, 28):
-		_add_tree(-24.0, float(z))
-		_add_tree(24.0, float(z))
+	# Trees stay beside the road; no trees are placed in the middle of the route.
+	for z in range(-180, 181, 30):
+		_add_tree(-25.0, float(z))
+		_add_tree(25.0, float(z))
 	for x in range(-180, 181, 45):
-		_add_tree(float(x), -225.0)
-		_add_tree(float(x), 18.0)
+		_add_tree(float(x), -235.0)
+		_add_tree(float(x), 235.0)
+
+	_add_map_fences(extent)
 
 	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-48, -28, 0)
-	sun.light_energy = 1.25
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 100.0
-	add_child(sun)
+	sun.light_energy = 1.25 if graphics_quality > 0 else 0.9
+	sun.shadow_enabled = graphics_quality >= 1
+	sun.directional_shadow_max_distance = 100.0 if graphics_quality == 2 else 55.0
+	_generated_world.add_child(sun)
 
 	var world_env := WorldEnvironment.new()
 	var environment := Environment.new()
@@ -99,7 +124,88 @@ func _build_world() -> void:
 	environment.ambient_light_energy = 0.65
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	world_env.environment = environment
-	add_child(world_env)
+	_generated_world.add_child(world_env)
+
+	_create_walking_npcs()
+
+func _add_map_fences(extent: float) -> void:
+	var fence_material := StandardMaterial3D.new()
+	fence_material.albedo_color = Color(0.48, 0.53, 0.57)
+	fence_material.metallic = 0.82
+	fence_material.roughness = 0.3
+	_add_fence_line(Vector3(0, 0, -extent), extent * 2.0, true, fence_material)
+	_add_fence_line(Vector3(0, 0, extent), extent * 2.0, true, fence_material)
+	_add_fence_line(Vector3(-extent, 0, 0), extent * 2.0, false, fence_material)
+	_add_fence_line(Vector3(extent, 0, 0), extent * 2.0, false, fence_material)
+
+func _add_fence_line(center: Vector3, length: float, along_x: bool, material: Material) -> void:
+	var rail_length := length
+	var rail_dims := Vector3(rail_length, 0.12, 0.12) if along_x else Vector3(0.12, 0.12, rail_length)
+	for height in [0.65, 1.25, 1.85]:
+		var rail_body := StaticBody3D.new()
+		rail_body.position = center + Vector3(0, height, 0)
+		_generated_world.add_child(rail_body)
+		var rail_mesh := MeshInstance3D.new()
+		var rail_box := BoxMesh.new()
+		rail_box.size = rail_dims
+		rail_mesh.mesh = rail_box
+		rail_mesh.material_override = material
+		rail_body.add_child(rail_mesh)
+		var rail_collision := CollisionShape3D.new()
+		var rail_shape := BoxShape3D.new()
+		rail_shape.size = rail_dims
+		rail_collision.shape = rail_shape
+		rail_body.add_child(rail_collision)
+
+	var post_count: int = int(length / 12.0)
+	for i in range(post_count + 1):
+		var offset: float = -length * 0.5 + float(i) * 12.0
+		var post := MeshInstance3D.new()
+		var post_mesh := BoxMesh.new()
+		post_mesh.size = Vector3(0.16, 2.0, 0.16)
+		post.mesh = post_mesh
+		post.material_override = material
+		post.position = center + (Vector3(offset, 1.0, 0) if along_x else Vector3(0, 1.0, offset))
+		_generated_world.add_child(post)
+
+func _create_walking_npcs() -> void:
+	for i in range(npc_count):
+		var npc := Node3D.new()
+		npc.name = "Pedestrian_%02d" % i
+		var side: float = -1.0 if i % 2 == 0 else 1.0
+		npc.position = Vector3(side * 19.5, 0.0, -140.0 + float(i) * 28.0)
+		var body := MeshInstance3D.new()
+		var body_mesh := CapsuleMesh.new()
+		body_mesh.radius = 0.28
+		body_mesh.height = 1.15
+		body.mesh = body_mesh
+		body.position.y = 0.72
+		var body_mat := StandardMaterial3D.new()
+		body_mat.albedo_color = [Color(0.12, 0.35, 0.78), Color(0.78, 0.24, 0.12), Color(0.15, 0.55, 0.32)][i % 3]
+		body.material_override = body_mat
+		npc.add_child(body)
+		var head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.22
+		head_mesh.height = 0.44
+		head.mesh = head_mesh
+		head.position.y = 1.48
+		var skin := StandardMaterial3D.new()
+		skin.albedo_color = Color(0.72, 0.53, 0.39)
+		head.material_override = skin
+		npc.add_child(head)
+		_generated_world.add_child(npc)
+		_npcs.append(npc)
+		_npc_directions.append(1.0 if i % 2 == 0 else -1.0)
+
+func _update_npcs(delta: float) -> void:
+	for i in range(_npcs.size()):
+		var npc: Node3D = _npcs[i]
+		npc.position.z += _npc_directions[i] * delta * 1.35
+		if npc.position.z > 170.0:
+			npc.position.z = -170.0
+		elif npc.position.z < -170.0:
+			npc.position.z = 170.0
 
 func _add_road_segment(at: Vector3, dimensions: Vector3) -> void:
 	var road := MeshInstance3D.new()
@@ -111,7 +217,7 @@ func _add_road_segment(at: Vector3, dimensions: Vector3) -> void:
 	material.roughness = 0.92
 	road.material_override = material
 	road.position = at
-	add_child(road)
+	_generated_world.add_child(road)
 
 func _add_road_markings() -> void:
 	for z in range(-200, 205, 18):
@@ -123,7 +229,7 @@ func _add_road_markings() -> void:
 		var stripe_material := StandardMaterial3D.new()
 		stripe_material.albedo_color = Color(0.92, 0.88, 0.68)
 		stripe.material_override = stripe_material
-		add_child(stripe)
+		_generated_world.add_child(stripe)
 
 func _add_tree(x: float, z: float) -> void:
 	var trunk := MeshInstance3D.new()
@@ -136,7 +242,7 @@ func _add_tree(x: float, z: float) -> void:
 	var trunk_mat := StandardMaterial3D.new()
 	trunk_mat.albedo_color = Color(0.24, 0.13, 0.07)
 	trunk.material_override = trunk_mat
-	add_child(trunk)
+	_generated_world.add_child(trunk)
 	var crown := MeshInstance3D.new()
 	var crown_mesh := SphereMesh.new()
 	crown_mesh.radius = 1.35
@@ -147,4 +253,4 @@ func _add_tree(x: float, z: float) -> void:
 	crown_mat.albedo_color = Color(0.10, 0.30, 0.12)
 	crown_mat.roughness = 1.0
 	crown.material_override = crown_mat
-	add_child(crown)
+	_generated_world.add_child(crown)
