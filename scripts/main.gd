@@ -33,6 +33,19 @@ func _setup_input() -> void:
 	_add_key_action("steer_left", [KEY_A, KEY_LEFT])
 	_add_key_action("steer_right", [KEY_D, KEY_RIGHT])
 	_add_key_action("handbrake", [KEY_SPACE])
+	_add_key_action("toggle_transmission", [KEY_M])
+	for action in ["ui_cancel", "open_garage"]:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+	_add_joy_button_action("ui_cancel", 6) # Start/Menu
+	_add_joy_button_action("open_garage", 8) # R3 / clique do analógico direito
+	_add_joy_button_action("toggle_transmission", 3) # Y no Xbox / Triângulo no PlayStation
+
+func _add_joy_button_action(action: String, button_index: int) -> void:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button_index
+	if not InputMap.action_get_events(action).any(func(existing): return existing is InputEventJoypadButton and existing.button_index == button_index):
+		InputMap.action_add_event(action, event)
 
 func _process(_delta: float) -> void:
 	var car = get_node_or_null("PlayerCar")
