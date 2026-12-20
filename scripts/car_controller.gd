@@ -70,20 +70,13 @@ func _process(delta: float) -> void:
 	_update_engine_audio(delta)
 
 func set_car_style(style_index: int) -> void:
-	selected_car = clampi(style_index, 0, 2)
-	match selected_car:
-		0:
-			max_speed = 83.333
-			acceleration = 35.0
-			steering_speed = 1.75
-		1:
-			max_speed = 36.0
-			acceleration = 19.0
-			steering_speed = 1.45
-		2:
-			max_speed = 43.0
-			acceleration = 22.0
-			steering_speed = 1.95
+	selected_car = clampi(style_index, 0, 9)
+	var top_speeds: Array[float] = [83.333, 72.0, 43.0, 66.0, 58.0, 76.0, 52.0, 88.0, 48.0, 79.0]
+	var accelerations: Array[float] = [35.0, 29.0, 22.0, 27.0, 24.0, 31.0, 23.0, 38.0, 20.0, 33.0]
+	var steering_values: Array[float] = [1.75, 1.65, 1.95, 1.58, 1.72, 1.82, 1.48, 1.90, 1.62, 1.78]
+	max_speed = top_speeds[selected_car]
+	acceleration = accelerations[selected_car]
+	steering_speed = steering_values[selected_car]
 	if is_inside_tree() and _visual_root != null:
 		_build_car_visuals()
 
@@ -107,19 +100,31 @@ func _build_car_visuals() -> void:
 
 	var body_size := Vector3(1.9, 0.58, 3.8)
 	var cabin_size := Vector3(1.42, 0.66, 1.72)
-	var body_color := Color(0.82, 0.12, 0.08)
+	var body_colors: Array[Color] = [
+		Color(0.82, 0.12, 0.08), Color(0.10, 0.36, 0.78), Color(0.92, 0.62, 0.08),
+		Color(0.12, 0.58, 0.34), Color(0.62, 0.16, 0.72), Color(0.88, 0.88, 0.90),
+		Color(0.12, 0.14, 0.18), Color(0.04, 0.62, 0.72), Color(0.72, 0.32, 0.10),
+		Color(0.78, 0.08, 0.28)
+	]
+	var body_color: Color = body_colors[selected_car]
 	var wheel_radius: float = 0.42
 	match selected_car:
 		1:
 			body_size = Vector3(2.0, 0.78, 3.65)
 			cabin_size = Vector3(1.52, 0.78, 1.82)
-			body_color = Color(0.10, 0.36, 0.78)
 			wheel_radius = 0.48
 		2:
 			body_size = Vector3(1.85, 0.52, 3.7)
 			cabin_size = Vector3(1.40, 0.62, 1.66)
-			body_color = Color(0.92, 0.62, 0.08)
 			wheel_radius = 0.40
+		3, 5, 7, 9:
+			body_size = Vector3(1.92, 0.54, 4.05)
+			cabin_size = Vector3(1.38, 0.60, 1.62)
+			wheel_radius = 0.44
+		4, 6, 8:
+			body_size = Vector3(2.05, 0.72, 3.95)
+			cabin_size = Vector3(1.55, 0.74, 1.88)
+			wheel_radius = 0.50
 
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = body_color
@@ -139,7 +144,11 @@ func _build_car_visuals() -> void:
 	cabin_mat.roughness = 0.13
 	_add_ellipsoid(Vector3(0, 1.17 if selected_car != 1 else 1.34, -0.12), Vector3(cabin_size.x * 0.5, cabin_size.y * 0.55, cabin_size.z * 0.5), cabin_mat)
 	_add_box(Vector3(cabin_size.x * 0.76, 0.09, cabin_size.z * 0.72), Vector3(0, 1.48 if selected_car != 1 else 1.72, -0.12), body_color)
-	_add_box(Vector3(0.10, 0.08, 1.55), Vector3(0, 1.03, -0.12), Color(0.08, 0.08, 0.09))
+ 	_add_box(Vector3(0.10, 0.08, 1.55), Vector3(0, 1.03, -0.12), Color(0.08, 0.08, 0.09))
+	if selected_car in [3, 5, 7, 9]:
+		_add_box(Vector3(1.55, 0.12, 0.24), Vector3(0, 1.20, 1.78), body_color)
+	if selected_car in [4, 6, 8]:
+		_add_box(Vector3(1.72, 0.18, 0.34), Vector3(0, 0.98, 1.76), Color(0.08, 0.08, 0.09))
 
 	# Front and rear bumpers, grille, mirrors, side skirts and lights.
 	_add_box(Vector3(1.72, 0.17, 0.18), Vector3(0, 0.40, -1.94), Color(0.07, 0.07, 0.08))
