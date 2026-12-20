@@ -23,18 +23,18 @@ class SpeedometerGauge extends Control:
 		if font == null:
 			return
 		var speed_text := str(int(round(speed_value)))
-		var speed_size := 29
+		var speed_size := 35
 		var speed_width := font.get_string_size(speed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, speed_size).x
 		draw_string(font, center + Vector2(-speed_width * 0.5, 8.0), speed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, speed_size, Color.WHITE)
 		var unit := "km/h"
-		var unit_width := font.get_string_size(unit, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		draw_string(font, center + Vector2(-unit_width * 0.5, 25.0), unit, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.72, 0.80, 0.90))
+		var unit_width := font.get_string_size(unit, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		draw_string(font, center + Vector2(-unit_width * 0.5, 25.0), unit, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.72, 0.80, 0.90))
 		var gear_text := gear_value
-		var gear_width := font.get_string_size(gear_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-		draw_string(font, center + Vector2(-gear_width * 0.5, 51.0), gear_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.35, 0.88, 1.0))
+		var gear_width := font.get_string_size(gear_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+		draw_string(font, center + Vector2(-gear_width * 0.5, 51.0), gear_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(0.35, 0.88, 1.0))
 		var rpm_text := "%d RPM" % int(rpm_value)
-		var rpm_width := font.get_string_size(rpm_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-		draw_string(font, center + Vector2(-rpm_width * 0.5, size.y - 17.0), rpm_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.82, 0.87, 0.94))
+		var rpm_width := font.get_string_size(rpm_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		draw_string(font, center + Vector2(-rpm_width * 0.5, size.y - 17.0), rpm_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.82, 0.87, 0.94))
 
 
 var car: CharacterBody3D
@@ -105,8 +105,8 @@ func _build_hud() -> void:
 	speedometer = SpeedometerGauge.new()
 	speedometer.name = "ForzaStyleSpeedometer"
 	speedometer.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	speedometer.position = Vector2(-206, -206)
-	speedometer.size = Vector2(190, 190)
+	speedometer.position = Vector2(-246, -246)
+	speedometer.size = Vector2(230, 230)
 	speedometer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(speedometer)
 
