@@ -31,6 +31,7 @@ static func _add_coast(parent: Node3D, extent: float) -> void:
 		_box(parent, "MarinaRoof_%d" % i, Vector3(water_x - 42.0, 6.7, z), Vector3(19.0, 1.2, 16.0), Color(0.48, 0.18, 0.12))
 
 static func _add_village(parent: Node3D) -> void:
+	_box(parent, "VillageAccessRoad", Vector3(190, 0.08, -205), Vector3(150, 0.14, 16), Color(0.105, 0.11, 0.12))
 	var palette: Array[Color] = [Color(0.78, 0.60, 0.43), Color(0.76, 0.73, 0.61), Color(0.64, 0.70, 0.68), Color(0.82, 0.75, 0.61)]
 	var positions: Array[Vector3] = [
 		Vector3(150, 3.2, -265), Vector3(195, 3.2, -265),
@@ -44,6 +45,7 @@ static func _add_village(parent: Node3D) -> void:
 		_box(parent, "VillageDoor_%d" % i, p + Vector3(0, -1.2, 10.1), Vector3(2.4, 3.2, 0.25), Color(0.20, 0.12, 0.08))
 
 static func _add_festival(parent: Node3D) -> void:
+	_box(parent, "FestivalAccessRoad", Vector3(-190, 0.08, -205), Vector3(150, 0.14, 16), Color(0.105, 0.11, 0.12))
 	_box(parent, "FestivalPaddock", Vector3(-225, 0.10, -205), Vector3(105, 0.20, 76), Color(0.22, 0.23, 0.24))
 	_box(parent, "FestivalStage", Vector3(-225, 2.0, -238), Vector3(42, 4.0, 8), Color(0.12, 0.16, 0.22))
 	_box(parent, "FestivalArchTop", Vector3(-225, 9.0, -205), Vector3(34, 2.0, 2.0), Color(0.05, 0.55, 0.78))
