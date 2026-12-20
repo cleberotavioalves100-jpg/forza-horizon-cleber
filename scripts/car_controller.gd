@@ -22,6 +22,7 @@ func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
 	floor_snap_length = 0.35
 	_build_car()
+	_setup_gamepad_controls()
 	_build_camera()
 	_build_engine_audio()
 
@@ -198,23 +199,57 @@ func _add_box(dimensions: Vector3, at: Vector3, color: Color, emissive: bool = f
 	mesh_instance.material_override = material
 	_visual_root.add_child(mesh_instance)
 
+func _setup_gamepad_controls() -> void:
+	# Mapeamento padrão para controles USB compatíveis com o layout PlayStation.
+	var actions := ["accelerate", "brake", "steer_left", "steer_right", "handbrake"]
+	for action in actions:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+	_add_joy_button("accelerate", 0) # X / Cross
+	_add_joy_button("brake", 1) # Círculo
+	_add_joy_button("handbrake", 2) # Quadrado
+	_add_joy_button("steer_left", 13) # Direcional esquerdo
+	_add_joy_button("steer_right", 14) # Direcional direito
+	_add_joy_axis("steer_left", 0, -1.0)
+	_add_joy_axis("steer_right", 0, 1.0)
+	_add_joy_axis("brake", 4, 1.0)
+	_add_joy_axis("accelerate", 5, 1.0)
+
+func _add_joy_button(action: String, button_number: int) -> void:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button_number
+	if not InputMap.action_get_events(action).any(func(existing): return existing is InputEventJoypadButton and existing.button_index == button_number):
+		InputMap.action_add_event(action, event)
+
+func _add_joy_axis(action: String, axis_number: int, direction: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.axis = axis_number
+	event.axis_value = direction
+	if not InputMap.action_get_events(action).any(func(existing): return existing is InputEventJoypadMotion and existing.axis == axis_number and signf(existing.axis_value) == direction):
+		InputMap.action_add_event(action, event)
+
 func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "ForzaChaseCamera"
 	camera.fov = 78.0
 	camera.current = true
+	camera.top_level = true
 	add_child(camera)
-	camera.position = Vector3(0, 6.2, 13.5)
+	camera.global_position = global_position + Vector3(0, 6.2, 13.5)
 
 func _update_camera(delta: float) -> void:
 	if camera == null:
 		return
 	var speed_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
+	# A câmera fica independente do carro e acompanha a direção com suavidade.
 	var camera_offset := Vector3(0, 5.8 + speed_factor * 1.0, 12.5 + speed_factor * 2.5)
 	var desired: Vector3 = global_position + global_transform.basis * camera_offset
-	camera.global_position = camera.global_position.lerp(desired, clampf(delta * 2.8, 0.0, 1.0))
-	var look_ahead: Vector3 = -global_transform.basis.z * (2.0 + speed_factor * 4.0)
-	camera.look_at(global_position + Vector3(0, 1.0, 0) + look_ahead, Vector3.UP)
+	var follow_amount: float = clampf(delta * 5.0, 0.0, 1.0)
+	camera.global_position = camera.global_position.lerp(desired, follow_amount)
+	var look_ahead: Vector3 = -global_transform.basis.z * (3.0 + speed_factor * 5.0)
+	var target: Vector3 = global_position + Vector3(0, 1.0, 0) + look_ahead
+	var desired_transform := camera.global_transform.looking_at(target, Vector3.UP)
+	camera.global_transform = camera.global_transform.interpolate_with(desired_transform, clampf(delta * 4.5, 0.0, 1.0))
 
 func _update_controller_rumble(delta: float) -> void:
 	var speed_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
