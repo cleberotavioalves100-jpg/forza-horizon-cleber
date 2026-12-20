@@ -9,6 +9,7 @@ var _npc_directions: Array[float] = []
 var graphics_quality: int = 1
 var world_size: int = 1
 var npc_count: int = 5
+var camera_distance: int = 1
 
 func _ready() -> void:
 	_setup_input()
@@ -54,10 +55,14 @@ func _add_key_action(action: String, keys: Array) -> void:
 		if not InputMap.action_has_event(action, event):
 			InputMap.action_add_event(action, event)
 
-func apply_settings(new_graphics: int, new_world_size: int, new_npc_count: int) -> void:
+func apply_settings(new_graphics: int, new_world_size: int, new_npc_count: int, new_camera_distance: int = 1) -> void:
 	graphics_quality = clampi(new_graphics, 0, 2)
 	world_size = clampi(new_world_size, 0, 2)
 	npc_count = clampi(new_npc_count, 0, 10)
+	camera_distance = clampi(new_camera_distance, 0, 2)
+	var car = get_node_or_null("PlayerCar")
+	if car != null and car.has_method("set_camera_distance"):
+		car.call("set_camera_distance", camera_distance)
 	_build_world()
 
 func _build_world() -> void:
