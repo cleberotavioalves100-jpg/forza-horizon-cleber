@@ -341,18 +341,25 @@ func _add_ellipsoid(at: Vector3, dimensions: Vector3, material: Material) -> voi
 	part.material_override = material
 	_visual_root.add_child(part)
 
-func _add_box(dimensions: Vector3, at: Vector3, color: Color, emissive: bool = false) -> void:
+func _add_box(dimensions: Vector3, at: Vector3, color_or_material: Variant, emissive: bool = false) -> void:
 	var mesh_instance := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = dimensions
 	mesh_instance.mesh = mesh
 	mesh_instance.position = at
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.28
-	if emissive:
-		material.emission_enabled = true
-		material.emission = color * 0.35
+
+	var material: Material
+	if color_or_material is Material:
+		material = color_or_material
+	else:
+		var standard_material := StandardMaterial3D.new()
+		standard_material.albedo_color = color_or_material
+		standard_material.roughness = 0.28
+		if emissive:
+			standard_material.emission_enabled = true
+			standard_material.emission = color_or_material * 0.35
+		material = standard_material
+
 	mesh_instance.material_override = material
 	_visual_root.add_child(mesh_instance)
 
