@@ -421,6 +421,7 @@ func _update_camera(delta: float) -> void:
 	if camera == null:
 		return
 	var speed_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
+	camera.fov = lerpf(camera.fov, 78.0 + speed_factor * 7.0, clampf(delta * 2.0, 0.0, 1.0))
 	# A câmera fica independente do carro e acompanha a direção com suavidade.
 	var base_distance: float = [8.5, 12.5, 17.5][camera_distance_mode]
 	var camera_offset := Vector3(0, base_distance * 0.46 + speed_factor * 1.0, base_distance + speed_factor * 2.5)
