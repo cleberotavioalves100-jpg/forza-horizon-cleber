@@ -109,6 +109,13 @@ func _build_hud() -> void:
 	garage_button.pressed.connect(_open_garage)
 	add_child(garage_button)
 
+	var respawn_button := Button.new()
+	respawn_button.text = "REPOSICIONAR"
+	respawn_button.position = Vector2(310, 20)
+	respawn_button.size = Vector2(150, 44)
+	respawn_button.pressed.connect(_respawn_car)
+	add_child(respawn_button)
+
 	if DisplayServer.is_touchscreen_available():
 		_add_hold_button("◀", "steer_left", Vector2(24, -116), Vector2(92, 92), true)
 		_add_hold_button("▶", "steer_right", Vector2(124, -116), Vector2(92, 92), true)
@@ -217,10 +224,14 @@ func _build_garage() -> void:
 	transmission_button.custom_minimum_size = Vector2(0, 42)
 	transmission_button.pressed.connect(_toggle_transmission)
 	layout.add_child(transmission_button)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 230)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(scroll)
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	layout.add_child(grid)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(grid)
 	var car_names: Array[String] = ["Esportivo vermelho", "SUV azul", "Esportivo amarelo", "Rally verde", "Off-road roxo", "Cupê branco", "4x4 grafite", "Supercar azul", "Picape laranja", "Esportivo rosa", "Supra MK4 Twin Turbo", "Charger V8 Blower"]
 	for i in range(12):
 		var pick := Button.new()
@@ -321,6 +332,12 @@ func _select_car(style_index: int) -> void:
 
 func _update_car_label() -> void:
 	pass
+
+func _respawn_car() -> void:
+	if car == null:
+		return
+	if car.has_method("respawn_to"):
+		car.call("respawn_to")
 
 func _toggle_transmission() -> void:
 	if car == null or not car.has_method("set_manual_transmission"):
