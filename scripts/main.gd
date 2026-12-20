@@ -23,6 +23,20 @@ func _setup_input() -> void:
 	_add_key_action("steer_left", [KEY_A, KEY_LEFT])
 	_add_key_action("steer_right", [KEY_D, KEY_RIGHT])
 	_add_key_action("handbrake", [KEY_SPACE])
+	_add_key_action("car_1", [KEY_1])
+	_add_key_action("car_2", [KEY_2])
+	_add_key_action("car_3", [KEY_3])
+
+func _process(_delta: float) -> void:
+	var car = get_node_or_null("PlayerCar")
+	if car == null:
+		return
+	if Input.is_action_just_pressed("car_1"):
+		car.set_car_style(0)
+	elif Input.is_action_just_pressed("car_2"):
+		car.set_car_style(1)
+	elif Input.is_action_just_pressed("car_3"):
+		car.set_car_style(2)
 
 func _add_key_action(action: String, keys: Array) -> void:
 	if not InputMap.has_action(action):
@@ -52,7 +66,6 @@ func _build_world() -> void:
 	ground_collision.position.y = -0.1
 	ground_body.add_child(ground_collision)
 
-	# A simple, wide test road made from lightweight primitive meshes.
 	_add_road_segment(Vector3(0, 0.02, 0), Vector3(18, 0.12, 260))
 	_add_road_segment(Vector3(0, 0.025, -125), Vector3(150, 0.12, 16))
 	_add_road_segment(Vector3(70, 0.025, -125), Vector3(16, 0.12, 150))
