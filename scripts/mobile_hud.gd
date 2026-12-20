@@ -12,6 +12,12 @@ var world_option: OptionButton
 var npc_option: OptionButton
 var camera_option: OptionButton
 var _menu_open: bool = false
+var garage_panel: PanelContainer
+var _garage_open: bool = false
+var _saved_car_position: Vector3
+var _saved_car_rotation: Vector3
+var _saved_camera_position: Vector3
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -24,12 +30,6 @@ func _ready() -> void:
 func set_car(value: CharacterBody3D) -> void:
 	car = value
 	_update_car_label()
-
-var garage_panel: PanelContainer
-var _garage_open: bool = false
-var _saved_car_position: Vector3
-var _saved_car_rotation: Vector3
-var _saved_camera_position: Vector3
 
 func _process(delta: float) -> void:
 	if _garage_open and car != null:
