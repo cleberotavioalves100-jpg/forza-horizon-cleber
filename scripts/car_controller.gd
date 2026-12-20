@@ -169,6 +169,7 @@ func _build_car_visuals() -> void:
 	_add_ellipsoid(Vector3(0, 1.17 if selected_car != 1 else 1.34, -0.12), Vector3(cabin_size.x * 0.5, cabin_size.y * 0.55, cabin_size.z * 0.5), cabin_mat)
 	_add_box(Vector3(cabin_size.x * 0.76, 0.09, cabin_size.z * 0.72), Vector3(0, 1.48 if selected_car != 1 else 1.72, -0.12), body_color)
 	_add_box(Vector3(0.10, 0.08, 1.55), Vector3(0, 1.03, -0.12), Color(0.08, 0.08, 0.09))
+	_add_car_glass_and_trim(paint)
 	if selected_car in [3, 5, 7, 9]:
 		_add_box(Vector3(1.55, 0.12, 0.24), Vector3(0, 1.20, 1.78), body_color)
 	if selected_car in [4, 6, 8]:
@@ -224,6 +225,32 @@ func _build_car_visuals() -> void:
 		_add_box(Vector3(0.32, 0.12, 0.045), Vector3(x, 0.72, -1.94), Color(1.0, 0.94, 0.76), true)
 		_add_box(Vector3(0.28, 0.12, 0.045), Vector3(x, 0.68, 1.94), Color(0.8, 0.025, 0.02), true)
 
+
+func _add_car_glass_and_trim(paint: Material) -> void:
+	# Vidros separados e acabamento escuro dão leitura melhor à cabine sem alterar a pintura.
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.018, 0.045, 0.065)
+	glass.metallic = 0.38
+	glass.roughness = 0.12
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	_add_box(Vector3(1.18, 0.39, 0.055), Vector3(0, 1.24, -0.91), Color(0.025, 0.055, 0.075))
+	_add_box(Vector3(1.12, 0.34, 0.055), Vector3(0, 1.22, 0.70), Color(0.025, 0.055, 0.075))
+	for side in [-1.0, 1.0]:
+		_add_box(Vector3(0.045, 0.48, 1.22), Vector3(side * 0.735, 1.20, -0.10), Color(0.025, 0.055, 0.075))
+		_add_box(Vector3(0.10, 0.09, 1.55), Vector3(side * 0.91, 0.55, 0.0), Color(0.055, 0.06, 0.065))
+	# Grade dianteira, difusor traseiro e ponteiras de escape.
+	_add_box(Vector3(0.82, 0.22, 0.055), Vector3(0, 0.59, -2.045), Color(0.018, 0.02, 0.023))
+	_add_box(Vector3(1.25, 0.10, 0.10), Vector3(0, 0.34, 1.91), Color(0.035, 0.04, 0.045))
+	var chrome := StandardMaterial3D.new()
+	chrome.albedo_color = Color(0.48, 0.51, 0.55)
+	chrome.metallic = 0.88
+	chrome.roughness = 0.2
+	for side in [-1.0, 1.0]:
+		_add_cylinder(Vector3(side * 0.58, 0.48, 2.02), 0.075, 0.16, chrome, Vector3(90, 0, 0))
+	# Pequenas linhas de capô só aparecem nos carros com capô fechado.
+	if selected_car != 10:
+		for side in [-1.0, 1.0]:
+			_add_box(Vector3(0.035, 0.012, 0.72), Vector3(side * 0.62, 0.985, -1.08), Color(0.18, 0.18, 0.19))
 
 func _update_gear_and_wheels(delta: float, steering: float) -> void:
 	var kmh: float = abs(speed) * 3.6
