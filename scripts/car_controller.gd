@@ -377,6 +377,15 @@ func set_manual_transmission(enabled: bool) -> void:
 	manual_transmission = enabled
 	current_gear = clampi(current_gear, 1, 6)
 
+func respawn_to(position_to: Vector3 = Vector3(0, 1.1, 30), rotation_to: Vector3 = Vector3.ZERO) -> void:
+	global_position = position_to
+	global_rotation = rotation_to
+	velocity = Vector3.ZERO
+	speed = 0.0
+	current_gear = 1
+	if camera != null:
+		camera.global_position = global_position + Vector3(0, 6.2, 13.5)
+
 func _add_joy_axis(action: String, axis_number: int, direction: float) -> void:
 	var event := InputEventJoypadMotion.new()
 	event.axis = axis_number
