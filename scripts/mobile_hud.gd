@@ -200,7 +200,7 @@ func _build_settings() -> void:
 	world_option.add_item("Pequeno", 0)
 	world_option.add_item("Médio", 1)
 	world_option.add_item("Grande", 2)
-	world_option.select(1)
+	world_option.select(2)
 	layout.add_child(world_option)
 
 	layout.add_child(_make_label("NPCs andando"))
@@ -216,7 +216,7 @@ func _build_settings() -> void:
 	camera_option.add_item("Próxima", 0)
 	camera_option.add_item("Média", 1)
 	camera_option.add_item("Distante", 2)
-	camera_option.select(1)
+	camera_option.select(2)
 	layout.add_child(camera_option)
 
 	var apply_button := Button.new()
