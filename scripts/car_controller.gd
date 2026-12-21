@@ -807,13 +807,13 @@ func _update_engine_audio(delta: float) -> void:
 	var frequency: float = 34.0 + rpm_factor * 150.0 + throttle_input * 24.0
 	_engine_start_timer = maxf(0.0, _engine_start_timer - delta)
 	_engine_start_envelope = move_toward(_engine_start_envelope, 1.0, delta * 0.9)
+	var amplitude: float = (0.022 + rpm_factor * 0.082 + throttle_input * 0.045) * 1.45
 	if _engine_start_timer > 0.0:
 		var start_progress := 1.0 - (_engine_start_timer / 1.35)
 		frequency = lerpf(72.0, frequency, clampf(start_progress * 1.6, 0.0, 1.0))
 		amplitude *= 0.35 + 0.65 * start_progress
 	else:
 		amplitude *= _engine_start_envelope
-	var amplitude: float = (0.022 + rpm_factor * 0.082 + throttle_input * 0.045) * 1.45
 	if _rev_limiter_active:
 		var limiter_cut := 1.0 if fmod(_engine_time * 13.0, 1.0) < 0.56 else 0.22
 		amplitude *= limiter_cut
