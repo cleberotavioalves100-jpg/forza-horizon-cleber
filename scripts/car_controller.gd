@@ -599,7 +599,7 @@ func _setup_gamepad_controls() -> void:
 	_add_joy_axis("accelerate", 5, 1.0) # R2: acelerar
 	_add_joy_button("shift_down", 9) # L1: reduzir marcha
 	_add_joy_button("shift_up", 10) # R1: aumentar marcha
-	_add_joy_button("horn", 8) # R3: buzina
+	_add_joy_button("horn", 7) # L3: buzina; R3 fica para a garagem
 	_add_key("horn", KEY_H) # PC: tecla H
 	_add_key("shift_down", KEY_Q)
 	_add_key("shift_up", KEY_E)
