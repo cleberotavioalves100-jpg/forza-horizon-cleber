@@ -33,6 +33,7 @@ var engine_rpm_value: int = 850
 var _wheel_pivots: Array[Node3D] = []
 var _wheel_roll_nodes: Array[Node3D] = []
 var _wheel_roll: float = 0.0
+var _steering_wheel: Node3D
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
@@ -276,6 +277,54 @@ func _build_car_visuals() -> void:
 		_add_box(Vector3(0.28, 0.12, 0.045), Vector3(x, 0.68, 1.94), Color(0.8, 0.025, 0.02), true)
 
 
+	_build_steering_wheel()
+
+
+func _build_steering_wheel() -> void:
+	# Volante visível pela câmera de cabine, com geometria leve.
+	_steering_wheel = Node3D.new()
+	_steering_wheel.name = "SteeringWheel"
+	_steering_wheel.position = Vector3(-0.38, 1.22, -0.48)
+	_visual_root.add_child(_steering_wheel)
+
+	var wheel_material := StandardMaterial3D.new()
+	wheel_material.albedo_color = Color(0.035, 0.038, 0.042)
+	wheel_material.metallic = 0.18
+	wheel_material.roughness = 0.42
+	var ring := MeshInstance3D.new()
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.155
+	ring_mesh.outer_radius = 0.195
+	ring.mesh = ring_mesh
+	ring.rotation.x = PI * 0.5
+	ring.material_override = wheel_material
+	_steering_wheel.add_child(ring)
+
+	var spoke_material := StandardMaterial3D.new()
+	spoke_material.albedo_color = Color(0.48, 0.50, 0.53)
+	spoke_material.metallic = 0.82
+	spoke_material.roughness = 0.25
+	for spoke_index in range(3):
+		var spoke := MeshInstance3D.new()
+		var spoke_mesh := BoxMesh.new()
+		spoke_mesh.size = Vector3(0.035, 0.17, 0.035)
+		spoke.mesh = spoke_mesh
+		var angle := TAU * float(spoke_index) / 3.0
+		spoke.position = Vector3(sin(angle) * 0.085, cos(angle) * 0.085, 0.0)
+		spoke.rotation.z = -angle
+		spoke.material_override = spoke_material
+		_steering_wheel.add_child(spoke)
+
+	var hub := MeshInstance3D.new()
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.055
+	hub_mesh.bottom_radius = 0.055
+	hub_mesh.height = 0.045
+	hub.mesh = hub_mesh
+	hub.rotation.x = PI * 0.5
+	hub.material_override = spoke_material
+	_steering_wheel.add_child(hub)
+
 
 func _add_realism_details() -> void:
 	# Detalhes leves e compartilhados pelos 12 carros, sem alterar a pintura.
@@ -351,6 +400,8 @@ func _update_gear_and_wheels(delta: float, steering: float) -> void:
 	var gear_limit_speed: float = max_speed * (gear_limits[clampi(current_gear, 1, 6)] if manual_transmission else 1.0)
 	_rev_limiter_active = Input.get_action_strength("accelerate") > 0.55 and speed > 0.0 and speed >= gear_limit_speed * 0.985 and engine_rpm_value >= 8100
 	_wheel_roll += (speed / 0.42) * delta
+	if _steering_wheel != null:
+		_steering_wheel.rotation.z = -steering * 0.72
 	for i in range(_wheel_pivots.size()):
 		var front_wheel: bool = i % 2 == 0
 		_wheel_pivots[i].rotation.y = -steering * 0.48 if front_wheel else 0.0
@@ -523,9 +574,11 @@ func _update_camera(delta: float) -> void:
 		return
 	var speed_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
 	camera.fov = lerpf(camera.fov, 78.0 + speed_factor * 2.0, clampf(delta * 2.0, 0.0, 1.0))
-	var base_distance: float = [2.8, 3.8, 5.0][camera_distance_mode]
 	if camera_view_mode == 1:
-		base_distance *= 0.72
+		# Câmera de primeira pessoa dentro da cabine, olhando pelo para-brisa.
+		camera.global_transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 1.40, 0.30))
+		return
+	var base_distance: float = [2.8, 3.8, 5.0][camera_distance_mode]
 	var target: Vector3 = global_position + Vector3(0, 1.22, 0) - global_transform.basis.z * (2.2 + speed_factor)
 	var orbit := Basis(Vector3.UP, camera_yaw)
 	var orbit_offset := orbit * Vector3(0, 0, base_distance + speed_factor * 0.55)
