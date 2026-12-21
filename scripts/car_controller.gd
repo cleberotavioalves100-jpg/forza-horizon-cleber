@@ -18,6 +18,9 @@ var _engine_phase: float = 0.0
 var _engine_secondary_phase: float = 0.0
 var _engine_time: float = 0.0
 var _rumble_timer: float = 0.0
+var _limiter_rumble_timer: float = 0.0
+var _limiter_phase: float = 0.0
+var _rev_limiter_active: bool = false
 var camera_distance_mode: int = 1
 var current_gear: int = 1
 var manual_transmission: bool = false
@@ -338,6 +341,9 @@ func _update_gear_and_wheels(delta: float, steering: float) -> void:
 			current_gear = clampi(int(kmh / 48.0) + 1, 1, 6)
 	var gear_rpm_factor: float = clampf((kmh / maxf(max_speed * 3.6, 1.0)) * (7.0 / maxf(float(current_gear), 1.0)), 0.0, 1.0)
 	engine_rpm_value = int(clampf(850.0 + gear_rpm_factor * 6750.0 + Input.get_action_strength("accelerate") * 650.0, 850.0, 8500.0))
+	var gear_limits: Array[float] = [0.0, 0.20, 0.36, 0.53, 0.70, 0.86, 1.0]
+	var gear_limit_speed: float = max_speed * (gear_limits[clampi(current_gear, 1, 6)] if manual_transmission else 1.0)
+	_rev_limiter_active = Input.get_action_strength("accelerate") > 0.55 and speed > 0.0 and speed >= gear_limit_speed * 0.985 and engine_rpm_value >= 8100
 	_wheel_roll += (speed / 0.42) * delta
 	for i in range(_wheel_pivots.size()):
 		var front_wheel: bool = i % 2 == 0
@@ -503,6 +509,18 @@ func _update_camera(delta: float) -> void:
 func _update_controller_rumble(delta: float) -> void:
 	var speed_kmh: float = abs(speed) * 3.6
 	var speed_factor: float = clampf((speed_kmh - 60.0) / 100.0, 0.0, 1.0)
+	_limiter_rumble_timer -= delta
+	if _rev_limiter_active:
+		if _limiter_rumble_timer <= 0.0:
+			_limiter_rumble_timer = 0.075
+			_limiter_phase = fmod(_limiter_phase + 1.0, 2.0)
+			for device in Input.get_connected_joypads():
+				if _limiter_phase < 1.0:
+					Input.start_joy_vibration(device, 0.48, 0.78, 0.055)
+				else:
+					Input.stop_joy_vibration(device)
+		return
+	_limiter_phase = 0.0
 	_rumble_timer -= delta
 	if _rumble_timer > 0.0:
 		return
@@ -511,7 +529,7 @@ func _update_controller_rumble(delta: float) -> void:
 		for device in Input.get_connected_joypads():
 			Input.stop_joy_vibration(device)
 		return
-	var intensity: float = lerpf(0.06, 0.6375, speed_factor) # Intensidade geral 25% menor; inicia aos 60 km/h.
+	var intensity: float = lerpf(0.06, 0.6375, speed_factor)
 	for device in Input.get_connected_joypads():
 		Input.start_joy_vibration(device, intensity * 0.45, intensity, 0.18)
 
@@ -535,11 +553,15 @@ func _update_engine_audio(delta: float) -> void:
 		return
 	_engine_time += delta
 	var frames: int = _engine_playback.get_frames_available()
-	var rpm_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
+	var rpm_factor: float = clampf(float(engine_rpm_value - 850) / 7650.0, 0.0, 1.0)
 	var throttle_input: float = Input.get_action_strength("accelerate")
 	# Cada carro tem uma assinatura sonora própria, gerada em tempo real.
-	var frequency: float = 42.0 + rpm_factor * 115.0 + throttle_input * 48.0
-	var amplitude: float = 0.025 + rpm_factor * 0.075 + throttle_input * 0.055
+	var frequency: float = 34.0 + rpm_factor * 150.0 + throttle_input * 24.0
+	var amplitude: float = 0.022 + rpm_factor * 0.082 + throttle_input * 0.045
+	if _rev_limiter_active:
+		var limiter_cut := 1.0 if fmod(_engine_time * 13.0, 1.0) < 0.56 else 0.22
+		amplitude *= limiter_cut
+		frequency *= 0.94 if limiter_cut < 0.5 else 1.02
 	var fundamental_mix: float = 0.72
 	var harmonic_mix: float = 0.20
 	var low_mix: float = 0.08
