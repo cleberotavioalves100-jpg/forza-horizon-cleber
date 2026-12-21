@@ -3,8 +3,8 @@ extends Node3D
 var player: CharacterBody3D
 var current_mission: int = 0
 var mission_areas: Array[Area3D] = []
-var mission_keys: Array[String] = ["mission_meet", "mission_village", "mission_festival"]
-var mission_rewards: Array[int] = [5000, 10000, 20000]
+var mission_keys: Array[String] = ["mission_meet", "mission_village", "mission_festival", "mission_marina", "mission_coast", "mission_highway"]
+var mission_rewards: Array[int] = [5000, 10000, 20000, 30000, 40000, 50000]
 var mission_label: Label
 var guidance_label: Label
 var route_root: Node3D
@@ -49,7 +49,7 @@ func _update_route() -> void:
 	var target := Vector3(destination.x, 0.18, destination.z)
 	var points: Array[Vector3] = [origin]
 	# A rota acompanha a avenida e aponta para a entrada correta dos eventos.
-	if current_mission >= 1:
+	if current_mission == 1 or current_mission == 2:
 		points.append(Vector3(start_position.x, 0.18, -205.0))
 	points.append(target)
 	var route_mesh := ImmediateMesh.new()
@@ -80,7 +80,10 @@ func _build_missions() -> void:
 	var positions: Array[Vector3] = [
 		Vector3(0, 0.7, -120),
 		Vector3(-82, 0.7, -205),
-		Vector3(-225, 0.7, -205)
+		Vector3(-225, 0.7, -205),
+		Vector3(300, 0.7, -105),
+		Vector3(285, 0.7, 85),
+		Vector3(0, 0.7, 330)
 	]
 	for i in range(positions.size()):
 		var area := Area3D.new()
