@@ -450,8 +450,8 @@ func _setup_gamepad_controls() -> void:
 	_add_joy_axis("steer_right", 0, 1.0)
 	_add_joy_axis("brake", 4, 1.0)
 	_add_joy_axis("accelerate", 5, 1.0)
-	_add_joy_button("shift_down", 4)
-	_add_joy_button("shift_up", 5)
+	_add_joy_button("shift_down", 9) # L1: reduzir marcha
+	_add_joy_button("shift_up", 10) # R1: aumentar marcha
 	_add_key("shift_down", KEY_Q)
 	_add_key("shift_up", KEY_E)
 	_add_key(_camera_toggle_joy_action, KEY_C)
