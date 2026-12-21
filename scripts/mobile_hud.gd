@@ -41,6 +41,8 @@ class SpeedometerGauge extends Control:
 var car: CharacterBody3D
 class MiniMapDisplay extends Control:
 	var player_position: Vector3 = Vector3.ZERO
+	var cursor_position: Vector2 = Vector2.ZERO
+	var show_cursor: bool = false
 
 	func _draw() -> void:
 		var rect := Rect2(Vector2.ZERO, size)
@@ -53,6 +55,11 @@ class MiniMapDisplay extends Control:
 		var py := center.y + clampf(player_position.z / 900.0, -0.42, 0.42) * size.y
 		draw_circle(Vector2(px, py), 5.5, Color(0.20, 0.88, 1.0, 1.0))
 		draw_circle(Vector2(px, py), 8.0, Color(0.20, 0.88, 1.0, 0.28))
+		if show_cursor:
+			var cursor := center + cursor_position
+			draw_circle(cursor, 9.0, Color(1.0, 0.82, 0.18, 0.95), false, 2.5)
+			draw_line(cursor + Vector2(-15, 0), cursor + Vector2(15, 0), Color(1.0, 0.82, 0.18), 2.0)
+			draw_line(cursor + Vector2(0, -15), cursor + Vector2(0, 15), Color(1.0, 0.82, 0.18), 2.0)
 
 
 var speedometer: SpeedometerGauge
@@ -135,6 +142,8 @@ func _process(delta: float) -> void:
 		minimap.queue_redraw()
 		if full_map_display != null:
 			full_map_display.player_position = car.global_position
+			full_map_display.show_cursor = _map_open
+			full_map_display.cursor_position = _map_cursor
 			full_map_display.queue_redraw()
 	if car != null and speedometer != null:
 		speedometer.speed_value = float(car.get("speed_label_value")) * (0.621371 if use_mph else 1.0)
@@ -288,6 +297,10 @@ func _toggle_full_map() -> void:
 		layout.add_child(close_button)
 		add_child(full_map_panel)
 	full_map_panel.visible = not full_map_panel.visible
+	_map_open = full_map_panel.visible
+	if _map_open:
+		_map_cursor = Vector2.ZERO
+	get_tree().paused = _map_open
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and speedometer != null:
@@ -563,6 +576,15 @@ func _make_label(caption: String) -> Label:
 	return label
 
 func _input(event: InputEvent) -> void:
+	if _map_open and event is InputEventJoypadButton and event.pressed:
+		var map_button := (event as InputEventJoypadButton).button_index
+		if map_button == 13: _map_cursor.x = maxf(_map_cursor.x - 30.0, -180.0)
+		elif map_button == 14: _map_cursor.x = minf(_map_cursor.x + 30.0, 180.0)
+		elif map_button == 11: _map_cursor.y = maxf(_map_cursor.y - 30.0, -130.0)
+		elif map_button == 12: _map_cursor.y = minf(_map_cursor.y + 30.0, 130.0)
+		if map_button in [11, 12, 13, 14]:
+			get_viewport().set_input_as_handled()
+		return
 	# Navegação explícita do DualShock: D-pad move o foco e X confirma.
 	if not (_menu_open or _garage_open):
 		return
