@@ -109,6 +109,11 @@ var _control_layout_config := ConfigFile.new()
 var _control_layout_path: String = "user://mobile_controls.cfg"
 var _garage_preview_root: Node3D
 var _edit_controls_button: Button
+var _menu_music_player: AudioStreamPlayer
+var _menu_music_playback: AudioStreamGeneratorPlayback
+var _menu_music_sample_index: int = 0
+const MENU_MUSIC_RATE: float = 22050.0
+const MENU_MUSIC_NOTES: Array[float] = [220.0, 277.18, 329.63, 440.0, 392.0, 329.63, 277.18, 246.94]
 
 
 func _ready() -> void:
@@ -125,6 +130,7 @@ func _ready() -> void:
 	_build_settings()
 	_build_garage()
 	_build_title_menu()
+	_setup_menu_music()
 
 func set_car(value: CharacterBody3D) -> void:
 	car = value
@@ -133,6 +139,7 @@ func set_car(value: CharacterBody3D) -> void:
 
 	# Title screen stays responsive while gameplay is paused.
 func _process(delta: float) -> void:
+	_update_menu_music()
 	if _title_screen and title_panel != null:
 		_title_pulse_time += delta
 		var title_label := title_panel.find_child("HorizonTitle", true, false) as Label
@@ -204,6 +211,52 @@ func _process(delta: float) -> void:
 			menu_panel.visible = true
 		else:
 			_toggle_menu()
+
+
+func _setup_menu_music() -> void:
+	# Trilha eletrônica original, sintetizada em tempo real para não depender
+	# de arquivos grandes nem reproduzir músicas protegidas de outros jogos.
+	var generator := AudioStreamGenerator.new()
+	generator.mix_rate = MENU_MUSIC_RATE
+	generator.buffer_length = 0.6
+	_menu_music_player = AudioStreamPlayer.new()
+	_menu_music_player.name = "OriginalHorizonMenuMusic"
+	_menu_music_player.stream = generator
+	_menu_music_player.volume_db = -13.0
+	_menu_music_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_menu_music_player)
+	_menu_music_player.play()
+	_menu_music_playback = _menu_music_player.get_stream_playback() as AudioStreamGeneratorPlayback
+
+
+func _update_menu_music() -> void:
+	if _menu_music_playback == null:
+		return
+	var frames_to_fill: int = mini(_menu_music_playback.get_frames_available(), 512)
+	if frames_to_fill <= 0:
+		return
+	var menu_is_active: bool = _title_screen or _menu_open or (settings_panel != null and settings_panel.visible)
+	var frames := PackedVector2Array()
+	frames.resize(frames_to_fill)
+	for i in range(frames_to_fill):
+		var sample_value: float = 0.0
+		if menu_is_active:
+			var song_time: float = float(_menu_music_sample_index) / MENU_MUSIC_RATE
+			var note_length: float = 0.34
+			var note_index: int = int(floor(song_time / note_length)) % MENU_MUSIC_NOTES.size()
+			var note_time: float = fmod(song_time, note_length)
+			var frequency: float = MENU_MUSIC_NOTES[note_index]
+			var attack: float = clampf(note_time / 0.035, 0.0, 1.0)
+			var release: float = clampf((note_length - note_time) / 0.075, 0.0, 1.0)
+			var envelope: float = minf(attack, release)
+			var lead: float = sin(TAU * frequency * song_time) * 0.105
+			var harmonic: float = sin(TAU * frequency * 2.0 * song_time) * 0.025
+			var bass: float = sin(TAU * (frequency * 0.5) * song_time) * 0.045
+			var pulse: float = 0.82 + 0.18 * sin(TAU * 2.0 * song_time)
+			sample_value = (lead + harmonic + bass) * envelope * pulse
+		frames[i] = Vector2(sample_value, sample_value)
+		_menu_music_sample_index += 1
+	_menu_music_playback.push_buffer(frames)
 
 func _build_hud() -> void:
 	# Cabeçalho compacto: nome do jogo e moeda, sem ocupar o centro da tela.
