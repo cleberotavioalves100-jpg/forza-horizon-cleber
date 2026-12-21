@@ -5,13 +5,56 @@ var current_mission: int = 0
 var mission_areas: Array[Area3D] = []
 var mission_names: Array[String] = ["Ponto de encontro", "Desafio da vila", "Retorno ao festival"]
 var mission_label: Label
+var route_root: Node3D
+var route_material: StandardMaterial3D
+var route_timer: float = 0.0
 
 func _ready() -> void:
 	_build_missions()
 	_build_hud()
+	route_root = Node3D.new()
+	route_root.name = "GroundRoute"
+	add_child(route_root)
+	route_material = StandardMaterial3D.new()
+	route_material.albedo_color = Color(0.04, 0.55, 1.0)
+	route_material.emission_enabled = true
+	route_material.emission = Color(0.02, 0.28, 0.85)
+	route_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 func set_player(value: CharacterBody3D) -> void:
 	player = value
+
+func _process(delta: float) -> void:
+	route_timer -= delta
+	if route_timer <= 0.0:
+		route_timer = 0.20
+		_update_route()
+
+func _update_route() -> void:
+	if route_root == null or player == null or current_mission >= mission_areas.size():
+		return
+	var destination: Vector3 = mission_areas[current_mission].global_position
+	var start_position := player.global_position
+	var target := Vector3(destination.x, 0.14, destination.z)
+	var origin := Vector3(start_position.x, 0.14, start_position.z)
+	var direction := target - origin
+	if direction.length() < 1.0:
+		return
+	var route_mesh := ImmediateMesh.new()
+	route_mesh.surface_begin(Mesh.PRIMITIVE_LINES, route_material)
+	var segments: int = mini(32, maxi(1, int(direction.length() / 6.0)))
+	for i in range(segments):
+		var a := origin.lerp(target, float(i) / float(segments))
+		var b := origin.lerp(target, float(i + 1) / float(segments))
+		route_mesh.surface_add_vertex(a)
+		route_mesh.surface_add_vertex(b)
+	route_mesh.surface_end()
+	var route_visual := route_root.get_node_or_null("RouteLine") as MeshInstance3D
+	if route_visual == null:
+		route_visual = MeshInstance3D.new()
+		route_visual.name = "RouteLine"
+		route_root.add_child(route_visual)
+	route_visual.mesh = route_mesh
 
 func _build_missions() -> void:
 	var positions: Array[Vector3] = [
