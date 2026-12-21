@@ -80,9 +80,19 @@ var _garage_open: bool = false
 var _saved_car_position: Vector3
 var _saved_car_rotation: Vector3
 var _saved_camera_position: Vector3
+var _garage_original_car: int = 0
+var _garage_selected_car: int = 0
+var _garage_owned: Array[bool] = []
+var _garage_prices: Array[int] = [0, 4500, 7000, 8500, 11000, 13500, 16000, 22000, 12500, 18000, 28000, 32000]
+var _garage_info_label: Label
+var _garage_action_button: Button
+var _garage_config := ConfigFile.new()
+var _map_open: bool = false
+var _map_cursor: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
+	_load_garage_ownership()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_hud()
@@ -403,10 +413,10 @@ func _build_garage() -> void:
 	garage_panel.anchor_right = 0.5
 	garage_panel.anchor_top = 0.5
 	garage_panel.anchor_bottom = 0.5
-	garage_panel.offset_left = -270
-	garage_panel.offset_right = 270
-	garage_panel.offset_top = -245
-	garage_panel.offset_bottom = 245
+	garage_panel.offset_left = -minf(size.x * 0.47, 430.0)
+	garage_panel.offset_right = minf(size.x * 0.47, 430.0)
+	garage_panel.offset_top = -minf(size.y * 0.46, 330.0)
+	garage_panel.offset_bottom = minf(size.y * 0.46, 330.0)
 	garage_panel.visible = false
 	add_child(garage_panel)
 	var layout := VBoxContainer.new()
@@ -414,46 +424,102 @@ func _build_garage() -> void:
 	var heading := Label.new()
 	heading.text = "GARAGEM 3D  •  ESCOLHA SEU CARRO"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", 21)
 	layout.add_child(heading)
 	var hint := Label.new()
-	hint.text = "Escolha seu carro. No manual: L1 reduz e R1 aumenta a marcha."
+	hint.text = "Cartões de carros • selecione para ver o modelo 3D"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(hint)
-	var transmission_button := Button.new()
-	transmission_button.name = "TransmissionMode"
-	transmission_button.text = "CÂMBIO: AUTOMÁTICO"
-	transmission_button.custom_minimum_size = Vector2(0, 42)
-	transmission_button.pressed.connect(_toggle_transmission)
-	layout.add_child(transmission_button)
+	_garage_info_label = Label.new()
+	_garage_info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(_garage_info_label)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0, 230)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(grid)
 	var car_names: Array[String] = ["Esportivo vermelho", "SUV azul", "Esportivo amarelo", "Rally verde", "Off-road roxo", "Cupê branco", "4x4 grafite", "Supercar azul", "Picape laranja", "Esportivo rosa", "Supra MK4 Twin Turbo", "Charger V8 Blower"]
 	for i in range(12):
 		var pick := Button.new()
-		pick.text = "%02d  •  %s" % [i + 1, car_names[i]]
+		pick.name = "GarageCar_%d" % i
+		pick.text = "%02d\n%s\n%s" % [i + 1, car_names[i], "ADQUIRIDO" if _garage_owned[i] else "US$ %d" % _garage_prices[i]]
+		pick.custom_minimum_size = Vector2(112, 142)
 		pick.focus_mode = Control.FOCUS_ALL
-		pick.custom_minimum_size = Vector2(245, 54)
-		pick.pressed.connect(_select_garage_car.bind(i))
+		pick.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var card_style := StyleBoxFlat.new()
+		card_style.bg_color = Color(0.91, 0.94, 0.97, 0.96)
+		card_style.border_color = Color(0.20, 0.27, 0.35, 1.0)
+		card_style.set_border_width_all(2)
+		card_style.set_corner_radius_all(8)
+		pick.add_theme_stylebox_override("normal", card_style)
+		pick.add_theme_color_override("font_color", Color(0.06, 0.09, 0.14))
+		pick.pressed.connect(_preview_garage_car.bind(i))
 		grid.add_child(pick)
+	_garage_action_button = Button.new()
+	_garage_action_button.text = "COMPRAR"
+	_garage_action_button.custom_minimum_size = Vector2(0, 46)
+	_garage_action_button.focus_mode = Control.FOCUS_ALL
+	_garage_action_button.pressed.connect(_buy_or_select_garage_car)
+	layout.add_child(_garage_action_button)
+	var transmission_button := Button.new()
+	transmission_button.name = "TransmissionMode"
+	transmission_button.text = "CÂMBIO: AUTOMÁTICO"
+	transmission_button.pressed.connect(_toggle_transmission)
+	layout.add_child(transmission_button)
 	var close_button := Button.new()
 	close_button.text = "VOLTAR A DIRIGIR"
 	close_button.focus_mode = Control.FOCUS_ALL
-	close_button.custom_minimum_size = Vector2(0, 44)
+	close_button.custom_minimum_size = Vector2(0, 42)
 	close_button.pressed.connect(_close_garage)
 	layout.add_child(close_button)
+
+func _load_garage_ownership() -> void:
+	_garage_owned.clear()
+	for i in range(12):
+		_garage_owned.append(i == 0)
+	if _garage_config.load("user://garage.cfg") == OK:
+		for i in range(12):
+			_garage_owned[i] = bool(_garage_config.get_value("garage", "car_%d" % i, i == 0))
+
+func _save_garage_ownership() -> void:
+	for i in range(12):
+		_garage_config.set_value("garage", "car_%d" % i, _garage_owned[i])
+	_garage_config.save("user://garage.cfg")
+
+func _preview_garage_car(style_index: int) -> void:
+	_garage_selected_car = clampi(style_index, 0, 11)
+	if car != null and car.has_method("set_car_style"):
+		car.call("set_car_style", _garage_selected_car)
+	var car_names: Array[String] = ["Esportivo vermelho", "SUV azul", "Esportivo amarelo", "Rally verde", "Off-road roxo", "Cupê branco", "4x4 grafite", "Supercar azul", "Picape laranja", "Esportivo rosa", "Supra MK4 Twin Turbo", "Charger V8 Blower"]
+	var owned := _garage_owned[_garage_selected_car]
+	_garage_info_label.text = "%s • %s" % [car_names[_garage_selected_car], "JÁ É SEU" if owned else "PREÇO: US$ %d" % _garage_prices[_garage_selected_car]]
+	_garage_action_button.text = "USAR ESTE CARRO" if owned else "COMPRAR POR US$ %d" % _garage_prices[_garage_selected_car]
+	for i in range(12):
+		var card := garage_panel.find_child("GarageCar_%d" % i, true, false) as Button
+		if card != null:
+			card.modulate = Color(0.68, 0.88, 1.0) if i == _garage_selected_car else Color.WHITE
+
+func _buy_or_select_garage_car() -> void:
+	if _garage_selected_car < 0 or _garage_selected_car >= _garage_owned.size():
+		return
+	if not _garage_owned[_garage_selected_car]:
+		var price := _garage_prices[_garage_selected_car]
+		if not Localization.spend_money(price):
+			_garage_info_label.text = "DINHEIRO INSUFICIENTE — complete missões para ganhar mais."
+			return
+		_garage_owned[_garage_selected_car] = true
+		_save_garage_ownership()
+	_preview_garage_car(_garage_selected_car)
 
 func _open_garage() -> void:
 	if car == null or _garage_open:
 		return
 	_saved_car_position = car.global_position
 	_saved_car_rotation = car.global_rotation
+	_garage_original_car = int(car.get("selected_car"))
+	_garage_selected_car = _garage_original_car
 	var preview_camera = car.get("camera")
 	if preview_camera != null:
 		_saved_camera_position = preview_camera.global_position
@@ -464,6 +530,8 @@ func _open_garage() -> void:
 	car.global_position = Vector3(0, 1.1, 30)
 	car.global_rotation = Vector3.ZERO
 	garage_panel.visible = true
+	_preview_garage_car(_garage_selected_car)
+	_focus_first_control.call_deferred(garage_panel)
 	_menu_open = true
 	_garage_open = true
 	get_tree().paused = true
@@ -476,6 +544,8 @@ func _close_garage() -> void:
 	if not _garage_open:
 		return
 	if car != null:
+		if not _garage_owned[_garage_selected_car] and car.has_method("set_car_style"):
+			car.call("set_car_style", _garage_original_car)
 		car.global_position = _saved_car_position
 		car.global_rotation = _saved_car_rotation
 		var preview_camera = car.get("camera")
