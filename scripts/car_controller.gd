@@ -560,7 +560,8 @@ func _toggle_vehicle_mode() -> void:
 		skin.albedo_color = Color(0.72, 0.53, 0.39)
 		head.material_override = skin
 		_driver_avatar.add_child(head)
-		global_position += global_transform.basis.x * 2.0
+		# Posiciona o personagem junto à porta do motorista, mantendo o carro estacionado.
+		global_position = _parked_vehicle_transform.origin + _parked_vehicle_transform.basis.x * 2.15 + Vector3(0.0, 0.05, 0.0)
 		velocity = Vector3.ZERO
 		speed = 0.0
 	else:
