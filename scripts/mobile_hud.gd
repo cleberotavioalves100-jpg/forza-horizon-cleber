@@ -44,6 +44,7 @@ var car_label: Label
 var menu_panel: PanelContainer
 var settings_panel: PanelContainer
 var graphics_option: OptionButton
+var optimization_option: OptionButton
 var world_option: OptionButton
 var npc_option: OptionButton
 var camera_option: OptionButton
@@ -194,6 +195,18 @@ func _build_settings() -> void:
 	graphics_option.add_item("Alta", 2)
 	graphics_option.select(1)
 	layout.add_child(graphics_option)
+
+	layout.add_child(_make_label("Modo de otimização"))
+	optimization_option = OptionButton.new()
+	optimization_option.add_item("Baixa (mais detalhes)", 0)
+	optimization_option.add_item("Alta (equilibrado)", 1)
+	optimization_option.add_item("Extrema (máximo desempenho)", 2)
+	optimization_option.select(1)
+	layout.add_child(optimization_option)
+
+	var effects_note := _make_label("Sombras e efeitos visuais acompanham a qualidade gráfica.")
+	effects_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(effects_note)
 
 	layout.add_child(_make_label("Tamanho do mundo"))
 	world_option = OptionButton.new()
@@ -351,7 +364,7 @@ func _back_to_menu() -> void:
 func _apply_settings() -> void:
 	var main_scene := get_tree().current_scene
 	if main_scene != null and main_scene.has_method("apply_settings"):
-		main_scene.call("apply_settings", graphics_option.get_selected_id(), world_option.get_selected_id(), npc_option.get_selected_id(), camera_option.get_selected_id())
+		main_scene.call("apply_settings", graphics_option.get_selected_id(), world_option.get_selected_id(), npc_option.get_selected_id(), camera_option.get_selected_id(), optimization_option.get_selected_id())
 	_back_to_menu()
 
 func _quit_game() -> void:
