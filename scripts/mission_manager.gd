@@ -3,8 +3,9 @@ extends Node3D
 var player: CharacterBody3D
 var current_mission: int = 0
 var mission_areas: Array[Area3D] = []
-var mission_keys: Array[String] = ["mission_meet", "mission_village", "mission_festival", "mission_marina", "mission_coast", "mission_highway"]
-var mission_rewards: Array[int] = [1400, 2000, 3000, 4200, 5500, 7000]
+var mission_keys: Array[String] = ["mission_meet", "mission_village", "mission_festival", "mission_marina", "mission_coast", "mission_highway", "sprint_rural", "drift_docks", "hill_climb", "night_cruise", "airport_run", "coastal_sprint", "forest_route", "precision_drive", "city_loop", "mountain_pass", "festival_challenge", "grand_finale"]
+var mission_titles: Array[String] = ["Encontro no festival", "Passeio pela vila", "Festival Horizon", "Marina", "Costa", "Rodovia", "Sprint rural", "Drift no cais", "Subida da serra", "Passeio noturno", "Corrida do aeroporto", "Sprint costeiro", "Rota da floresta", "Direção de precisão", "Volta pela cidade", "Passagem da montanha", "Desafio do festival", "Grande final"]
+var mission_rewards: Array[int] = [1400, 2000, 3000, 4200, 5500, 7000, 1800, 2200, 2600, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000]
 var mission_label: Label
 var guidance_label: Label
 var route_root: Node3D
@@ -83,7 +84,18 @@ func _build_missions() -> void:
 		Vector3(-225, 0.7, -205),
 		Vector3(300, 0.7, -105),
 		Vector3(285, 0.7, 85),
-		Vector3(0, 0.7, 330)
+		Vector3(0, 0.7, 330),
+		Vector3(210, 0.7, 300),
+		Vector3(345, 0.7, 160),
+		Vector3(180, 0.7, -300),
+		Vector3(-80, 0.7, -360),
+		Vector3(-310, 0.7, -280),
+		Vector3(-390, 0.7, 40),
+		Vector3(-250, 0.7, 260),
+		Vector3(-60, 0.7, 430),
+		Vector3(160, 0.7, 430),
+		Vector3(390, 0.7, 300),
+		Vector3(-225, 0.7, -205)
 	]
 	for i in range(positions.size()):
 		var area := Area3D.new()
@@ -212,9 +224,9 @@ func _update_hud() -> void:
 	if mission_label == null:
 		return
 	if current_mission >= mission_keys.size():
-		mission_label.text = Localization.get_text("missions_complete")
+		mission_label.text = "18 MISSÕES CONCLUÍDAS! VOLTE AO FESTIVAL"
 	else:
-		mission_label.text = Localization.get_text("event") % [current_mission + 1, mission_keys.size(), Localization.get_text(mission_keys[current_mission])]
+		mission_label.text = "MISSÃO %02d/18 — %s" % [current_mission + 1, mission_titles[current_mission]]
 
 func _show_mission_intro(completed: bool = false, reward: int = 0) -> void:
 	var layer := get_node_or_null("MissionHUD") as CanvasLayer
@@ -249,9 +261,9 @@ func _show_mission_intro(completed: bool = false, reward: int = 0) -> void:
 		text_label.add_theme_font_size_override("font_size", 18)
 		card.add_child(text_label)
 	if completed:
-		text_label.text = "%s\n+$%d\n← VOLTE AO FESTIVAL" % [Localization.get_text("missions_complete_intro"), reward]
+		text_label.text = "TODAS AS MISSÕES CONCLUÍDAS!\n+$%d\n← VOLTE AO FESTIVAL" % reward
 	else:
-		text_label.text = "%s\nRECOMPENSA: $%d" % [Localization.get_text("mission_intro") % [current_mission + 1, Localization.get_text(mission_keys[current_mission]), reward], reward]
+		text_label.text = "MISSÃO %02d — %s\nRECOMPENSA: US$ %d" % [current_mission + 1, mission_titles[current_mission], reward]
 	card.visible = true
 	var timer := get_tree().create_timer(4.0)
 	timer.timeout.connect(func():
