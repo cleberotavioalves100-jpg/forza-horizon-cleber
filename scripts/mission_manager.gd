@@ -4,7 +4,7 @@ var player: CharacterBody3D
 var current_mission: int = 0
 var mission_areas: Array[Area3D] = []
 var mission_keys: Array[String] = ["mission_meet", "mission_village", "mission_festival"]
-var mission_rewards: Array[int] = [250, 500, 1000]
+var mission_rewards: Array[int] = [5000, 10000, 20000]
 var mission_label: Label
 var guidance_label: Label
 var route_root: Node3D
