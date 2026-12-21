@@ -55,6 +55,7 @@ func _setup_input() -> void:
 	_add_joy_button_action("ui_accept", 0) # X/Cross seleciona
 	_add_joy_button_action("ui_up", 11)
 	_add_joy_button_action("ui_down", 12)
+	_add_joy_button_action("toggle_map", 12) # Direcional para baixo abre o mapa durante a direção
 	_add_joy_button_action("ui_left", 13)
 	_add_joy_button_action("ui_right", 14)
 	_add_joy_axis_action("ui_left", 0, -1.0)
