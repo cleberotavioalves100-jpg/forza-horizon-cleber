@@ -22,6 +22,9 @@ var _horn_envelope: float = 0.0
 var _engine_phase: float = 0.0
 var _engine_secondary_phase: float = 0.0
 var _engine_time: float = 0.0
+var _engine_start_timer: float = 1.35
+var _engine_start_envelope: float = 0.0
+var _reverse_camera_yaw: float = 0.0
 var _rumble_timer: float = 0.0
 var _limiter_rumble_timer: float = 0.0
 var _limiter_phase: float = 0.0
@@ -588,8 +591,10 @@ func _update_camera(delta: float) -> void:
 		camera.global_transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 1.40, 0.30))
 		return
 	var base_distance: float = [2.8, 3.8, 5.0][camera_distance_mode]
+	var reverse_target_yaw: float = PI if speed < -0.5 else 0.0
+	_reverse_camera_yaw = lerp_angle(_reverse_camera_yaw, reverse_target_yaw, clampf(delta * 4.5, 0.0, 1.0))
 	var target: Vector3 = global_position + Vector3(0, 1.22, 0) - global_transform.basis.z * (2.2 + speed_factor)
-	var orbit := Basis(Vector3.UP, camera_yaw)
+	var orbit := Basis(Vector3.UP, camera_yaw + _reverse_camera_yaw)
 	var orbit_offset := orbit * Vector3(0, 0, base_distance + speed_factor * 0.55)
 	var height := base_distance * (0.43 if camera_view_mode == 0 else 0.34) + speed_factor * 0.30
 	var pitch_offset := Vector3(0, sin(camera_pitch) * base_distance, 0)
@@ -636,7 +641,7 @@ func _build_engine_audio() -> void:
 	generator.mix_rate = 22050.0
 	generator.buffer_length = 0.18
 	_engine_player.stream = generator
-	_engine_player.volume_db = -12.0
+	_engine_player.volume_db = -6.5
 	add_child(_engine_player)
 	_engine_player.play()
 	_engine_playback = _engine_player.get_stream_playback() as AudioStreamGeneratorPlayback
@@ -677,7 +682,15 @@ func _update_engine_audio(delta: float) -> void:
 	var throttle_input: float = Input.get_action_strength("accelerate")
 	# Cada carro tem uma assinatura sonora própria, gerada em tempo real.
 	var frequency: float = 34.0 + rpm_factor * 150.0 + throttle_input * 24.0
-	var amplitude: float = 0.022 + rpm_factor * 0.082 + throttle_input * 0.045
+	_engine_start_timer = maxf(0.0, _engine_start_timer - delta)
+	_engine_start_envelope = move_toward(_engine_start_envelope, 1.0, delta * 0.9)
+	if _engine_start_timer > 0.0:
+		var start_progress := 1.0 - (_engine_start_timer / 1.35)
+		frequency = lerpf(72.0, frequency, clampf(start_progress * 1.6, 0.0, 1.0))
+		amplitude *= 0.35 + 0.65 * start_progress
+	else:
+		amplitude *= _engine_start_envelope
+	var amplitude: float = (0.022 + rpm_factor * 0.082 + throttle_input * 0.045) * 1.45
 	if _rev_limiter_active:
 		var limiter_cut := 1.0 if fmod(_engine_time * 13.0, 1.0) < 0.56 else 0.22
 		amplitude *= limiter_cut
