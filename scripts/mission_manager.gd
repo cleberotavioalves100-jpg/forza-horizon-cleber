@@ -6,6 +6,7 @@ var mission_areas: Array[Area3D] = []
 var mission_keys: Array[String] = ["mission_meet", "mission_village", "mission_festival"]
 var mission_rewards: Array[int] = [250, 500, 1000]
 var mission_label: Label
+var guidance_label: Label
 var route_root: Node3D
 var route_material: StandardMaterial3D
 var route_timer: float = 0.0
@@ -33,16 +34,21 @@ func _process(delta: float) -> void:
 	if route_timer <= 0.0:
 		route_timer = 0.20
 		_update_route()
+		_update_guidance()
 
 func _update_route() -> void:
 	if route_root == null or player == null or current_mission >= mission_areas.size():
+		if route_root != null:
+			var finished_route := route_root.get_node_or_null("RouteLine")
+			if finished_route != null:
+				finished_route.queue_free()
 		return
 	var destination: Vector3 = mission_areas[current_mission].global_position
 	var start_position := player.global_position
 	var origin := Vector3(start_position.x, 0.18, start_position.z)
 	var target := Vector3(destination.x, 0.18, destination.z)
 	var points: Array[Vector3] = [origin]
-	# Depois do primeiro evento, a rota acompanha a avenida horizontal até a entrada correta.
+	# A rota acompanha a avenida e aponta para a entrada correta dos eventos.
 	if current_mission >= 1:
 		points.append(Vector3(start_position.x, 0.18, -205.0))
 	points.append(target)
@@ -98,6 +104,17 @@ func _build_missions() -> void:
 		marker.material_override = material
 		marker.position.y = 0.2
 		area.add_child(marker)
+		var destination_sign := Label3D.new()
+		destination_sign.name = "DestinationArrow"
+		destination_sign.text = "▼\nDESTINO"
+		destination_sign.font_size = 48
+		destination_sign.pixel_size = 0.006
+		destination_sign.position = Vector3(0, 7.0, 0)
+		destination_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		destination_sign.modulate = Color(0.25, 0.88, 1.0, 1.0)
+		destination_sign.outline_size = 8
+		destination_sign.outline_modulate = Color(0.01, 0.08, 0.16, 1.0)
+		area.add_child(destination_sign)
 		area.body_entered.connect(_on_checkpoint_entered.bind(i))
 		add_child(area)
 		mission_areas.append(area)
@@ -106,6 +123,21 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "MissionHUD"
 	add_child(layer)
+	guidance_label = Label.new()
+	guidance_label.name = "MissionGuidance"
+	guidance_label.anchor_left = 0.5
+	guidance_label.anchor_right = 0.5
+	guidance_label.offset_left = -220
+	guidance_label.offset_right = 220
+	guidance_label.offset_top = 48
+	guidance_label.offset_bottom = 82
+	guidance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	guidance_label.add_theme_font_size_override("font_size", 21)
+	guidance_label.add_theme_color_override("font_color", Color(0.25, 0.88, 1.0))
+	guidance_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.02, 0.06, 0.95))
+	guidance_label.add_theme_constant_override("shadow_offset_x", 2)
+	guidance_label.add_theme_constant_override("shadow_offset_y", 2)
+	layer.add_child(guidance_label)
 	mission_label = Label.new()
 	mission_label.position = Vector2(0, 82)
 	mission_label.size = Vector2(560, 54)
@@ -119,13 +151,39 @@ func _build_hud() -> void:
 	layer.add_child(mission_label)
 	_update_hud()
 
+func _update_guidance() -> void:
+	if guidance_label == null:
+		return
+	if player == null:
+		guidance_label.text = "PREPARANDO GPS..."
+		return
+	if current_mission >= mission_areas.size():
+		guidance_label.text = "✓ TODAS AS MISSÕES CONCLUÍDAS"
+		return
+	var target: Vector3 = mission_areas[current_mission].global_position
+	var offset := target - player.global_position
+	var distance := Vector2(offset.x, offset.z).length()
+	var direction := Vector2(offset.x, offset.z).normalized()
+	var forward := Vector2(-player.global_transform.basis.z.x, -player.global_transform.basis.z.z).normalized()
+	var right := Vector2(player.global_transform.basis.x.x, player.global_transform.basis.x.z).normalized()
+	var horizontal := direction.dot(right)
+	var ahead := direction.dot(forward)
+	var angle := rad_to_deg(atan2(horizontal, ahead))
+	var arrows := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
+	var sector := posmod(int(round(angle / 45.0)), 8)
+	var arrow: String = arrows[sector]
+	guidance_label.text = "%s  SIGA A SETA  •  %.0f m" % [arrow, distance]
+	if distance <= 12.0:
+		guidance_label.text = "★ VOCÊ CHEGOU! ENTRE NA ÁREA ★"
+
 func _on_checkpoint_entered(body: Node3D, mission_index: int) -> void:
 	if body != player or mission_index != current_mission:
 		return
+	var reward: int = mission_rewards[mission_index]
 	mission_areas[mission_index].queue_free()
-	Localization.add_money(mission_rewards[mission_index])
+	Localization.add_money(reward)
 	current_mission += 1
-	_show_mission_intro(current_mission >= mission_keys.size())
+	_show_mission_intro(current_mission >= mission_keys.size(), reward)
 	_update_hud()
 
 func _update_hud() -> void:
@@ -136,7 +194,7 @@ func _update_hud() -> void:
 	else:
 		mission_label.text = Localization.get_text("event") % [current_mission + 1, mission_keys.size(), Localization.get_text(mission_keys[current_mission])]
 
-func _show_mission_intro(completed: bool = false) -> void:
+func _show_mission_intro(completed: bool = false, reward: int = 0) -> void:
 	var layer := get_node_or_null("MissionHUD") as CanvasLayer
 	if layer == null:
 		return
@@ -169,9 +227,9 @@ func _show_mission_intro(completed: bool = false) -> void:
 		text_label.add_theme_font_size_override("font_size", 18)
 		card.add_child(text_label)
 	if completed:
-		text_label.text = Localization.get_text("missions_complete_intro")
+		text_label.text = "%s\n+$%d" % [Localization.get_text("missions_complete_intro"), reward]
 	else:
-		text_label.text = Localization.get_text("mission_intro") % [current_mission + 1, Localization.get_text(mission_keys[current_mission]), mission_rewards[current_mission]]
+		text_label.text = "%s\nRECOMPENSA: $%d" % [Localization.get_text("mission_intro") % [current_mission + 1, Localization.get_text(mission_keys[current_mission]), reward], reward]
 	card.visible = true
 	var timer := get_tree().create_timer(4.0)
 	timer.timeout.connect(func():
