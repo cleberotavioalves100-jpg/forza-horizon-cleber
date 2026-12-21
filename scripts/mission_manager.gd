@@ -4,6 +4,7 @@ var player: CharacterBody3D
 var current_mission: int = 0
 var mission_areas: Array[Area3D] = []
 var mission_keys: Array[String] = ["mission_meet", "mission_village", "mission_festival"]
+var mission_rewards: Array[int] = [250, 500, 1000]
 var mission_label: Label
 var route_root: Node3D
 var route_material: StandardMaterial3D
@@ -122,7 +123,7 @@ func _on_checkpoint_entered(body: Node3D, mission_index: int) -> void:
 	if body != player or mission_index != current_mission:
 		return
 	mission_areas[mission_index].queue_free()
-	Localization.add_money(500)
+	Localization.add_money(mission_rewards[mission_index])
 	current_mission += 1
 	_show_mission_intro(current_mission >= mission_keys.size())
 	_update_hud()
@@ -170,7 +171,7 @@ func _show_mission_intro(completed: bool = false) -> void:
 	if completed:
 		text_label.text = Localization.get_text("missions_complete_intro")
 	else:
-		text_label.text = Localization.get_text("mission_intro") % [current_mission + 1, Localization.get_text(mission_keys[current_mission])]
+		text_label.text = Localization.get_text("mission_intro") % [current_mission + 1, Localization.get_text(mission_keys[current_mission]), mission_rewards[current_mission]]
 	card.visible = true
 	var timer := get_tree().create_timer(4.0)
 	timer.timeout.connect(func():
