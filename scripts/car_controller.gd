@@ -18,7 +18,7 @@ var _engine_phase: float = 0.0
 var _engine_secondary_phase: float = 0.0
 var _engine_time: float = 0.0
 var _rumble_timer: float = 0.0
-var camera_distance_mode: int = 2
+var camera_distance_mode: int = 1
 var current_gear: int = 1
 var manual_transmission: bool = false
 var engine_rpm_value: int = 850
@@ -80,8 +80,8 @@ func _process(delta: float) -> void:
 
 func set_car_style(style_index: int) -> void:
 	selected_car = clampi(style_index, 0, 11)
-	var top_speeds: Array[float] = [83.333, 72.0, 43.0, 66.0, 58.0, 76.0, 52.0, 88.0, 48.0, 79.0, 89.0, 86.0]
-	var accelerations: Array[float] = [35.0, 29.0, 22.0, 27.0, 24.0, 31.0, 23.0, 38.0, 20.0, 33.0, 39.0, 34.0]
+	var top_speeds: Array[float] = [66.7, 57.6, 34.4, 52.8, 46.4, 60.8, 41.6, 70.4, 38.4, 63.2, 71.2, 68.8]
+	var accelerations: Array[float] = [28.0, 23.2, 17.6, 21.6, 19.2, 24.8, 18.4, 30.4, 16.0, 26.4, 31.2, 27.2]
 	var steering_values: Array[float] = [1.75, 1.65, 1.95, 1.58, 1.72, 1.82, 1.48, 1.90, 1.62, 1.78, 1.88, 1.48]
 	max_speed = top_speeds[selected_car]
 	acceleration = accelerations[selected_car]
@@ -488,30 +488,30 @@ func _update_camera(delta: float) -> void:
 	if camera == null:
 		return
 	var speed_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
-	camera.fov = lerpf(camera.fov, 78.0 + speed_factor * 4.0, clampf(delta * 2.0, 0.0, 1.0))
+	camera.fov = lerpf(camera.fov, 78.0 + speed_factor * 2.0, clampf(delta * 2.0, 0.0, 1.0))
 	# A câmera fica independente do carro e acompanha a direção com suavidade.
-	var base_distance: float = [3.5, 4.8, 6.5][camera_distance_mode]
-	var camera_offset := Vector3(0, base_distance * 0.40 + speed_factor * 0.6, base_distance + speed_factor * 1.5)
+	var base_distance: float = [2.8, 3.8, 5.0][camera_distance_mode]
+	var camera_offset := Vector3(0, base_distance * 0.38 + speed_factor * 0.35, base_distance + speed_factor * 0.7)
 	var desired: Vector3 = global_position + global_transform.basis * camera_offset
 	var follow_amount: float = clampf(delta * 5.0, 0.0, 1.0)
 	camera.global_position = camera.global_position.lerp(desired, follow_amount)
-	var look_ahead: Vector3 = -global_transform.basis.z * (2.5 + speed_factor * 2.0)
+	var look_ahead: Vector3 = -global_transform.basis.z * (2.2 + speed_factor * 1.0)
 	var target: Vector3 = global_position + Vector3(0, 1.0, 0) + look_ahead
 	var desired_transform := camera.global_transform.looking_at(target, Vector3.UP)
 	camera.global_transform = camera.global_transform.interpolate_with(desired_transform, clampf(delta * 4.5, 0.0, 1.0))
 
 func _update_controller_rumble(delta: float) -> void:
 	var speed_kmh: float = abs(speed) * 3.6
-	var speed_factor: float = clampf((speed_kmh - 100.0) / 100.0, 0.0, 1.0)
+	var speed_factor: float = clampf((speed_kmh - 60.0) / 100.0, 0.0, 1.0)
 	_rumble_timer -= delta
 	if _rumble_timer > 0.0:
 		return
 	_rumble_timer = 0.14
-	if speed_kmh < 100.0:
+	if speed_kmh < 60.0:
 		for device in Input.get_connected_joypads():
 			Input.stop_joy_vibration(device)
 		return
-	var intensity: float = lerpf(0.08, 0.85, speed_factor) * 0.90 # Reduz 10% da vibração em toda a faixa de velocidade.
+	var intensity: float = lerpf(0.06, 0.6375, speed_factor) # Intensidade geral 25% menor; inicia aos 60 km/h.
 	for device in Input.get_connected_joypads():
 		Input.start_joy_vibration(device, intensity * 0.45, intensity, 0.18)
 
