@@ -215,9 +215,9 @@ func _build_hud() -> void:
 
 	speedometer = SpeedometerGauge.new()
 	speedometer.name = "ForzaStyleSpeedometer"
-	speedometer.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	speedometer.position = Vector2(-226, -226)
-	speedometer.size = Vector2(210, 210)
+	speedometer.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	speedometer.position = Vector2(12, -360)
+	speedometer.size = Vector2(180, 180)
 	speedometer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(speedometer)
 
@@ -261,9 +261,9 @@ func _build_hud() -> void:
 	_update_transmission_hud_button()
 
 	if DisplayServer.is_touchscreen_available():
-		# Controles compactos: direção à esquerda, pedais e interação à direita.
-		_add_hold_button("◀", "steer_left", Vector2(16, -82), Vector2(58, 58), true)
-		_add_hold_button("▶", "steer_right", Vector2(80, -82), Vector2(58, 58), true)
+		# Direção em dois botões circulares, inspirados em controles de jogos de direção.
+		_add_hold_button("◀", "steer_left", Vector2(16, -88), Vector2(66, 66), true)
+		_add_hold_button("▶", "steer_right", Vector2(92, -88), Vector2(66, 66), true)
 		_add_hold_button("FREIO", "brake", Vector2(-132, -82), Vector2(62, 58), false)
 		_add_hold_button("ACEL.", "accelerate", Vector2(-64, -82), Vector2(62, 58), false)
 		_add_hold_button("ENTRAR / SAIR", "enter_exit_vehicle", Vector2(-132, -148), Vector2(130, 48), false)
@@ -305,9 +305,10 @@ func _toggle_full_map() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and speedometer != null:
 		var short_side := minf(size.x, size.y)
-		var gauge_size := clampf(short_side * 0.30, 142.0, 210.0)
+		var gauge_size := clampf(short_side * 0.25, 142.0, 180.0)
 		speedometer.size = Vector2(gauge_size, gauge_size)
-		speedometer.position = Vector2(-gauge_size - 14.0, -gauge_size - 14.0)
+		# O velocímetro fica acima do conjunto de direção no canto inferior esquerdo.
+		speedometer.position = Vector2(12.0, -gauge_size - 158.0)
 		if minimap != null:
 			var map_width := clampf(size.x * 0.19, 112.0, 148.0)
 			minimap.size = Vector2(map_width, map_width * 0.76)
@@ -753,13 +754,13 @@ func _add_hold_button(caption: String, action: String, offset: Vector2, dimensio
 	button.offset_right = offset.x + dimensions.x
 	button.offset_top = offset.y
 	button.offset_bottom = offset.y + dimensions.y
-	button.add_theme_font_size_override("font_size", 15)
+	button.add_theme_font_size_override("font_size", 25 if left_side else 15)
 	button.modulate = Color(1, 1, 1, 0.92)
 	var button_style := StyleBoxFlat.new()
 	button_style.bg_color = Color(0.035, 0.12, 0.22, 0.82)
 	button_style.border_color = Color(0.12, 0.55, 0.82, 0.95)
 	button_style.set_border_width_all(2)
-	button_style.set_corner_radius_all(14)
+	button_style.set_corner_radius_all(33 if left_side and dimensions.x >= 64.0 else 14)
 	button.add_theme_stylebox_override("normal", button_style)
 	var down_style := button_style.duplicate() as StyleBoxFlat
 	down_style.bg_color = Color(0.08, 0.38, 0.58, 0.98)
