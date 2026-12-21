@@ -14,6 +14,11 @@ var _visual_root: Node3D
 var selected_car: int = 0
 var _engine_player: AudioStreamPlayer
 var _engine_playback: AudioStreamGeneratorPlayback
+var _horn_player: AudioStreamPlayer
+var _horn_playback: AudioStreamGeneratorPlayback
+var _horn_phase_a: float = 0.0
+var _horn_phase_b: float = 0.0
+var _horn_envelope: float = 0.0
 var _engine_phase: float = 0.0
 var _engine_secondary_phase: float = 0.0
 var _engine_time: float = 0.0
@@ -42,6 +47,7 @@ func _ready() -> void:
 	_setup_gamepad_controls()
 	_build_camera()
 	_build_engine_audio()
+	_build_horn_audio()
 
 func _physics_process(delta: float) -> void:
 	var throttle: float = Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
@@ -86,6 +92,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_update_engine_audio(delta)
+	_update_horn_audio(delta)
 	_update_camera_input(delta)
 
 func set_car_style(style_index: int) -> void:
@@ -488,7 +495,7 @@ func _add_box(dimensions: Vector3, at: Vector3, color_or_material: Variant, emis
 
 func _setup_gamepad_controls() -> void:
 	# Mapeamento padrão para controles USB compatíveis com o layout PlayStation.
-	var actions := ["accelerate", "brake", "steer_left", "steer_right", "handbrake", "shift_up", "shift_down", _camera_toggle_joy_action]
+	var actions := ["accelerate", "brake", "steer_left", "steer_right", "handbrake", "shift_up", "shift_down", "horn", _camera_toggle_joy_action]
 	for action in actions:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -503,6 +510,8 @@ func _setup_gamepad_controls() -> void:
 	_add_joy_axis("accelerate", 5, 1.0) # R2: acelerar
 	_add_joy_button("shift_down", 9) # L1: reduzir marcha
 	_add_joy_button("shift_up", 10) # R1: aumentar marcha
+	_add_joy_button("horn", 8) # R3: buzina
+	_add_key("horn", KEY_H) # PC: tecla H
 	_add_key("shift_down", KEY_Q)
 	_add_key("shift_up", KEY_E)
 	_add_key(_camera_toggle_joy_action, KEY_C)
@@ -631,6 +640,33 @@ func _build_engine_audio() -> void:
 	add_child(_engine_player)
 	_engine_player.play()
 	_engine_playback = _engine_player.get_stream_playback() as AudioStreamGeneratorPlayback
+
+
+func _build_horn_audio() -> void:
+	_horn_player = AudioStreamPlayer.new()
+	_horn_player.name = "HornSound"
+	var generator := AudioStreamGenerator.new()
+	generator.mix_rate = 22050.0
+	generator.buffer_length = 0.12
+	_horn_player.stream = generator
+	_horn_player.volume_db = -3.0
+	add_child(_horn_player)
+	_horn_player.play()
+	_horn_playback = _horn_player.get_stream_playback() as AudioStreamGeneratorPlayback
+
+func _update_horn_audio(delta: float) -> void:
+	if _horn_playback == null:
+		return
+	var pressed := Input.is_action_pressed("horn")
+	_horn_envelope = move_toward(_horn_envelope, 1.0 if pressed else 0.0, delta * (14.0 if pressed else 7.0))
+	var frames: int = _horn_playback.get_frames_available()
+	for i in range(frames):
+		var tone_a := sin(_horn_phase_a)
+		var tone_b := sin(_horn_phase_b)
+		var sample := (tone_a * 0.55 + tone_b * 0.45) * 0.24 * _horn_envelope
+		_horn_playback.push_frame(Vector2(sample, sample))
+		_horn_phase_a = fmod(_horn_phase_a + TAU * 440.0 / 22050.0, TAU)
+		_horn_phase_b = fmod(_horn_phase_b + TAU * 554.37 / 22050.0, TAU)
 
 func _update_engine_audio(delta: float) -> void:
 	if _engine_playback == null:
