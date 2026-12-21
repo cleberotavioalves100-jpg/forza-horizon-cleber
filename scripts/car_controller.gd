@@ -65,25 +65,45 @@ func _physics_process(delta: float) -> void:
 	if _on_foot:
 		_update_on_foot(delta)
 		return
-	var throttle: float = Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
+	var accelerate_input: float = Input.get_action_strength("accelerate")
+	var brake_input: float = Input.get_action_strength("brake")
 	var steering: float = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
 	var handbrake: bool = Input.is_action_pressed("handbrake")
 
-	if Input.is_action_just_pressed("shift_up") and manual_transmission:
-		current_gear = mini(current_gear + 1, 6)
-	if Input.is_action_just_pressed("shift_down") and manual_transmission:
-		current_gear = maxi(current_gear - 1, 1)
-	var gear_limits: Array[float] = [0.0, 0.20, 0.36, 0.53, 0.70, 0.86, 1.0]
-	var forward_limit: float = max_speed * (gear_limits[current_gear] if manual_transmission else 1.0)
-	if throttle > 0.0:
-		speed = move_toward(speed, forward_limit, acceleration * throttle * delta)
-	elif throttle < 0.0:
-		if speed > 1.0:
-			speed = move_toward(speed, 0.0, reverse_acceleration * delta * 2.0)
-		else:
-			speed = move_toward(speed, -reverse_speed, reverse_acceleration * abs(throttle) * delta)
+	if manual_transmission:
+		# No manual, descer da primeira marcha seleciona R; subir de R volta para M1.
+		if Input.is_action_just_pressed("shift_up"):
+			current_gear = 1 if current_gear < 1 else mini(current_gear + 1, 6)
+		if Input.is_action_just_pressed("shift_down"):
+			current_gear = -1 if current_gear == 1 else maxi(current_gear - 1, 1)
 	else:
-		speed = move_toward(speed, 0.0, drag * delta * (2.0 if handbrake else 1.0))
+		current_gear = 1 if speed >= -0.5 else -1
+
+	var gear_limits: Array[float] = [0.0, 0.20, 0.36, 0.53, 0.70, 0.86, 1.0]
+	var forward_limit: float = max_speed * (gear_limits[clampi(current_gear, 1, 6)] if manual_transmission else 1.0)
+	if manual_transmission:
+		if current_gear == -1:
+			if accelerate_input > 0.0:
+				speed = move_toward(speed, -reverse_speed, reverse_acceleration * accelerate_input * delta)
+			elif brake_input > 0.0:
+				speed = move_toward(speed, 0.0, reverse_acceleration * brake_input * 2.0 * delta)
+		else:
+			if accelerate_input > 0.0:
+				speed = move_toward(speed, forward_limit, acceleration * accelerate_input * delta)
+			elif brake_input > 0.0:
+				speed = move_toward(speed, 0.0, reverse_acceleration * brake_input * 2.0 * delta)
+			else:
+				speed = move_toward(speed, 0.0, drag * delta)
+	else:
+		if accelerate_input > 0.0:
+			speed = move_toward(speed, forward_limit, acceleration * accelerate_input * delta)
+		elif brake_input > 0.0:
+			if speed > 1.0:
+				speed = move_toward(speed, 0.0, reverse_acceleration * brake_input * 2.0 * delta)
+			else:
+				speed = move_toward(speed, -reverse_speed, reverse_acceleration * brake_input * delta)
+		else:
+			speed = move_toward(speed, 0.0, drag * delta * (2.0 if handbrake else 1.0))
 
 	if handbrake:
 		speed = move_toward(speed, 0.0, 24.0 * delta)
@@ -409,12 +429,10 @@ func _add_car_glass_and_trim(paint: Material) -> void:
 
 func _update_gear_and_wheels(delta: float, steering: float) -> void:
 	var kmh: float = abs(speed) * 3.6
-	if speed < -0.5:
-		current_gear = -1
-	elif manual_transmission and current_gear < 1:
-		current_gear = 1
-	elif not manual_transmission:
-		if kmh < 8.0:
+	if not manual_transmission:
+		if speed < -0.5:
+			current_gear = -1
+		elif kmh < 8.0:
 			current_gear = 1
 		else:
 			current_gear = clampi(int(kmh / 48.0) + 1, 1, 6)
