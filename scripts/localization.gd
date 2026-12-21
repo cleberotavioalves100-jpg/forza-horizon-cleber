@@ -27,7 +27,7 @@ func get_text(key: String) -> String:
 		"mission_meet":"Ponto de encontro", "mission_village":"Desafio da vila", "mission_festival":"Retorno ao festival",
 		"missions_complete":"EVENTOS CONCLUÍDOS! VOLTE AO FESTIVAL.",
 		"event":"EVENTO %d/%d  •  %s",
-		"mission_intro":"HORIZON FESTIVAL  •  EVENTO %d\n%s\nSiga a rota azul e chegue ao ponto indicado!",
+		"mission_intro":"HORIZON FESTIVAL  •  EVENTO %d\n%s\nSiga a rota azul! Recompensa: US$ 500.",
 		"missions_complete_intro":"DESAFIO CONCLUÍDO!\nVocê terminou os eventos desta etapa."
 	}
 	var en := {
@@ -35,7 +35,7 @@ func get_text(key: String) -> String:
 		"mission_meet":"Meet-up point", "mission_village":"Village challenge", "mission_festival":"Return to the festival",
 		"missions_complete":"EVENTS COMPLETE! RETURN TO THE FESTIVAL.",
 		"event":"EVENT %d/%d  •  %s",
-		"mission_intro":"HORIZON FESTIVAL  •  EVENT %d\n%s\nFollow the blue route to the marked point!",
+		"mission_intro":"HORIZON FESTIVAL  •  EVENT %d\n%s\nFollow the blue route! Reward: US$ 500.",
 		"missions_complete_intro":"CHALLENGE COMPLETE!\nYou finished this stage's events."
 	}
 	return str((en if language == "en" else pt).get(key, key))
