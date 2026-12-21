@@ -90,7 +90,7 @@ var _saved_camera_position: Vector3
 var _garage_original_car: int = 0
 var _garage_selected_car: int = 0
 var _garage_owned: Array[bool] = []
-var _garage_prices: Array[int] = [0, 4500, 7000, 8500, 11000, 13500, 16000, 22000, 12500, 18000, 28000, 32000]
+var _garage_prices: Array[int] = [0, 18000, 26000, 34000, 42000, 52000, 61000, 88000, 47000, 76000, 145000, 168000]
 var _garage_info_label: Label
 var _garage_action_button: Button
 var _garage_config := ConfigFile.new()
@@ -846,7 +846,13 @@ func _preview_garage_car(style_index: int) -> void:
 	_refresh_garage_preview()
 	var car_names: Array[String] = ["Esportivo vermelho", "SUV azul", "Esportivo amarelo", "Rally verde", "Off-road roxo", "Cupê branco", "4x4 grafite", "Supercar azul", "Picape laranja", "Esportivo rosa", "Supra MK4 Twin Turbo", "Charger V8 Blower"]
 	var owned := _garage_owned[_garage_selected_car]
-	_garage_info_label.text = "%s • %s" % [car_names[_garage_selected_car], "JÁ É SEU" if owned else "PREÇO: US$ %d" % _garage_prices[_garage_selected_car]]
+	var horsepower: Array[int] = [220, 310, 185, 265, 340, 290, 360, 520, 280, 430, 620, 540]
+	var zero_to_100: Array[float] = [5.8, 6.4, 7.9, 6.2, 5.5, 5.9, 6.8, 3.8, 7.2, 4.5, 3.6, 4.1]
+	var zero_to_60: Array[float] = []
+	for seconds in zero_to_100:
+		zero_to_60.append(snappedf(seconds * 0.94, 0.1))
+	var max_speed_values: Array[int] = [240, 207, 124, 190, 167, 219, 150, 254, 138, 227, 256, 248]
+	_garage_info_label.text = "%s\n%d cv  •  0–100 km/h: %.1f s  •  0–60 mph: %.1f s\nVelocidade máxima estimada: %d km/h\n%s" % [car_names[_garage_selected_car], horsepower[_garage_selected_car], zero_to_100[_garage_selected_car], zero_to_60[_garage_selected_car], max_speed_values[_garage_selected_car], "JÁ É SEU" if owned else "PREÇO: US$ %d" % _garage_prices[_garage_selected_car]]
 	_garage_action_button.text = "USAR ESTE CARRO" if owned else "COMPRAR POR US$ %d" % _garage_prices[_garage_selected_car]
 	for i in range(12):
 		var card := garage_panel.find_child("GarageCar_%d" % i, true, false) as Button
