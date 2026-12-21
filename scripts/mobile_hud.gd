@@ -938,7 +938,7 @@ func _input(event: InputEvent) -> void:
 				if map_heading != null:
 					map_heading.text = "DESTINO SELECIONADO"
 			_toggle_full_map()
-		get_viewport().set_input_as_handled()
+			get_viewport().set_input_as_handled()
 		return
 	# Navegação explícita do DualShock: D-pad move o foco e X confirma.
 	if not (_menu_open or _garage_open):
