@@ -57,6 +57,8 @@ class MiniMapDisplay extends Control:
 
 var speedometer: SpeedometerGauge
 var minimap: MiniMapDisplay
+var full_map_panel: PanelContainer
+var full_map_display: MiniMapDisplay
 var currency_label: Label
 var fps_label: Label
 var _fps_update_timer: float = 0.0
@@ -105,6 +107,8 @@ func _process(delta: float) -> void:
 		fps_label.add_theme_color_override("font_color", Color(0.35, 0.92, 0.58) if current_fps >= 50 else (Color(1.0, 0.78, 0.25) if current_fps >= 30 else Color(1.0, 0.38, 0.32)))
 	if Input.is_action_just_pressed("toggle_transmission"):
 		_toggle_transmission()
+	if Input.is_action_just_pressed("toggle_map") and not _menu_open and not _garage_open:
+		_toggle_full_map()
 	if Input.is_action_just_pressed("open_garage"):
 		if _garage_open:
 			_close_garage()
@@ -116,6 +120,12 @@ func _process(delta: float) -> void:
 		if preview_camera != null:
 			preview_camera.global_position = car.global_position + Vector3(0, 4.0, 9.5)
 			preview_camera.look_at(car.global_position + Vector3(0, 0.8, 0), Vector3.UP)
+	if car != null and minimap != null:
+		minimap.player_position = car.global_position
+		minimap.queue_redraw()
+		if full_map_display != null:
+			full_map_display.player_position = car.global_position
+			full_map_display.queue_redraw()
 	if car != null and speedometer != null:
 		speedometer.speed_value = float(car.get("speed_label_value")) * (0.621371 if use_mph else 1.0)
 		speedometer.use_mph = use_mph
@@ -180,7 +190,8 @@ func _build_hud() -> void:
 	minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	minimap.position = Vector2(-166, 18)
 	minimap.size = Vector2(148, 112)
-	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	minimap.mouse_filter = Control.MOUSE_FILTER_STOP
+	minimap.gui_input.connect(_on_minimap_input)
 	add_child(minimap)
 
 	speedometer = SpeedometerGauge.new()
@@ -239,6 +250,36 @@ func _build_hud() -> void:
 		_add_hold_button("HAND", "handbrake", Vector2(-90, -198), Vector2(90, 62), false)
 		_add_hold_button("−", "shift_down", Vector2(20, -198), Vector2(76, 62), true)
 		_add_hold_button("+", "shift_up", Vector2(104, -198), Vector2(76, 62), true)
+
+func _on_minimap_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_toggle_full_map()
+
+func _toggle_full_map() -> void:
+	if full_map_panel == null:
+		full_map_panel = PanelContainer.new()
+		full_map_panel.name = "FullMapPanel"
+		full_map_panel.set_anchors_preset(Control.PRESET_CENTER)
+		full_map_panel.position = Vector2(-260, -220)
+		full_map_panel.size = Vector2(520, 440)
+		full_map_panel.visible = false
+		var layout := VBoxContainer.new()
+		full_map_panel.add_child(layout)
+		var heading := Label.new()
+		heading.text = "MAPA"
+		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		layout.add_child(heading)
+		full_map_display = MiniMapDisplay.new()
+		full_map_display.name = "FullMapView"
+		full_map_display.custom_minimum_size = Vector2(500, 360)
+		full_map_display.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		layout.add_child(full_map_display)
+		var close_button := Button.new()
+		close_button.text = "FECHAR  (M)"
+		close_button.pressed.connect(_toggle_full_map)
+		layout.add_child(close_button)
+		add_child(full_map_panel)
+	full_map_panel.visible = not full_map_panel.visible
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and speedometer != null:
