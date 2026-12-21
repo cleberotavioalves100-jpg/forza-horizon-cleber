@@ -36,6 +36,7 @@ var camera_distance_mode: int = 1
 var camera_yaw: float = 0.0
 var camera_pitch: float = 0.12
 var camera_view_mode: int = 0
+var camera_control_locked: bool = false
 var _mouse_camera_active: bool = false
 var _camera_toggle_joy_action: String = "toggle_camera_view"
 var current_gear: int = 1
@@ -641,13 +642,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		_mouse_camera_active = event.pressed
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if _mouse_camera_active else Input.MOUSE_MODE_VISIBLE
-	elif event is InputEventMouseMotion and _mouse_camera_active:
+	elif event is InputEventMouseMotion and _mouse_camera_active and not camera_control_locked:
 		camera_yaw -= event.relative.x * 0.004
 		camera_pitch = clampf(camera_pitch - event.relative.y * 0.003, -0.22, 0.62)
 
 func _update_camera_input(delta: float) -> void:
 	if Input.is_action_just_pressed(_camera_toggle_joy_action):
 		camera_view_mode = (camera_view_mode + 1) % 2
+	if camera_control_locked:
+		return
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty() and not _mouse_camera_active:
 		var device: int = pads[0]
@@ -722,6 +725,10 @@ func _update_controller_rumble(delta: float) -> void:
 	var intensity: float = lerpf(0.06, 0.6375, speed_factor)
 	for device in Input.get_connected_joypads():
 		Input.start_joy_vibration(device, intensity * 0.45, intensity, 0.18)
+
+func toggle_camera_control_lock() -> bool:
+	camera_control_locked = not camera_control_locked
+	return camera_control_locked
 
 func reset_camera_position() -> void:
 	camera_yaw = 0.0
