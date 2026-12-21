@@ -239,8 +239,12 @@ func _build_car_visuals() -> void:
 	_add_box(Vector3(1.72, 0.17, 0.18), Vector3(0, 0.40, -1.94), Color(0.07, 0.07, 0.08))
 	_add_box(Vector3(1.78, 0.19, 0.20), Vector3(0, 0.40, 1.96), Color(0.07, 0.07, 0.08))
 	_add_box(Vector3(1.52, 0.10, 0.16), Vector3(0, 0.31, 2.02), Color(0.025, 0.03, 0.035))
+	var exhaust_material := StandardMaterial3D.new()
+	exhaust_material.albedo_color = Color(0.58, 0.61, 0.65)
+	exhaust_material.metallic = 0.88
+	exhaust_material.roughness = 0.22
 	for exhaust_x in [-0.62, 0.62]:
-		_add_cylinder(Vector3(exhaust_x, 0.43, 2.055), 0.075, 0.20, Color(0.58, 0.61, 0.65), Vector3(90, 0, 0))
+		_add_cylinder(Vector3(exhaust_x, 0.43, 2.055), 0.075, 0.20, exhaust_material, Vector3(90, 0, 0))
 	_add_box(Vector3(0.72, 0.18, 0.04), Vector3(0, 0.55, -2.035), Color(0.02, 0.02, 0.025))
 	for x in [-0.98, 0.98]:
 		_add_box(Vector3(0.08, 0.16, 2.25), Vector3(x, 0.43, 0.0), Color(0.10, 0.10, 0.11))
