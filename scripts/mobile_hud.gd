@@ -11,31 +11,31 @@ class SpeedometerGauge extends Control:
 	func _draw() -> void:
 		var center := size * 0.5
 		var radius := minf(size.x, size.y) * 0.47
-		draw_circle(center, radius, Color(0.012, 0.018, 0.028, 0.88))
-		draw_arc(center, radius - 5.0, 0.0, TAU, 96, Color(0.48, 0.56, 0.66, 0.95), 3.0, true)
+		draw_circle(center, radius, Color(0.008, 0.018, 0.032, 0.94))
+		draw_arc(center, radius - 3.0, 0.0, TAU, 96, Color(0.22, 0.32, 0.42, 0.95), 2.0, true)
+		draw_arc(center, radius - 10.0, deg_to_rad(135.0), deg_to_rad(405.0), 96, Color(0.12, 0.20, 0.29, 0.95), 7.0, true)
 		var rpm_ratio := clampf(rpm_value / 8000.0, 0.0, 1.0)
-		draw_arc(center, radius - 12.0, deg_to_rad(135.0), deg_to_rad(135.0 + 270.0 * rpm_ratio), 72, Color(0.18, 0.78, 0.96, 1.0), 7.0, true)
-		for i in range(25):
-			var angle := deg_to_rad(135.0 + float(i) * 270.0 / 24.0)
-			var outer := center + Vector2(cos(angle), sin(angle)) * (radius - 9.0)
-			var inner := center + Vector2(cos(angle), sin(angle)) * (radius - (21.0 if i % 2 == 0 else 16.0))
-			draw_line(inner, outer, Color(0.88, 0.93, 1.0, 0.9), 2.0, true)
+		draw_arc(center, radius - 10.0, deg_to_rad(135.0), deg_to_rad(135.0 + 270.0 * rpm_ratio), 72, Color(0.12, 0.78, 1.0, 1.0), 7.0, true)
+		for i in range(31):
+			var angle := deg_to_rad(135.0 + float(i) * 270.0 / 30.0)
+			var outer := center + Vector2(cos(angle), sin(angle)) * (radius - 7.0)
+			var inner := center + Vector2(cos(angle), sin(angle)) * (radius - (20.0 if i % 3 == 0 else 14.0))
+			draw_line(inner, outer, Color(0.70, 0.84, 0.94, 0.88), 1.7, true)
 		var font := ThemeDB.fallback_font
 		if font == null:
 			return
 		var speed_text := str(int(round(speed_value)))
-		var speed_size := 38
-		var speed_width := font.get_string_size(speed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, speed_size).x
-		draw_string(font, center + Vector2(-speed_width * 0.5, 8.0), speed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, speed_size, Color.WHITE)
+		var speed_width := font.get_string_size(speed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
+		draw_string(font, center + Vector2(-speed_width * 0.5, 5.0), speed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(0.96, 0.99, 1.0))
 		var unit := "mph" if use_mph else "km/h"
-		var unit_width := font.get_string_size(unit, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		draw_string(font, center + Vector2(-unit_width * 0.5, 25.0), unit, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.72, 0.80, 0.90))
-		var gear_text := gear_value
-		var gear_width := font.get_string_size(gear_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
-		draw_string(font, center + Vector2(-gear_width * 0.5, 51.0), gear_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(0.35, 0.88, 1.0))
+		var unit_width := font.get_string_size(unit, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		draw_string(font, center + Vector2(-unit_width * 0.5, 23.0), unit, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.48, 0.76, 0.89))
+		var gear_width := font.get_string_size(gear_value, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
+		draw_string(font, center + Vector2(-gear_width * 0.5, 53.0), gear_value, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color(0.30, 0.88, 1.0))
 		var rpm_text := "%d RPM" % int(rpm_value)
-		var rpm_width := font.get_string_size(rpm_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		draw_string(font, center + Vector2(-rpm_width * 0.5, size.y - 17.0), rpm_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.82, 0.87, 0.94))
+		var rpm_width := font.get_string_size(rpm_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		draw_string(font, center + Vector2(-rpm_width * 0.5, size.y - 18.0), rpm_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.72, 0.82, 0.90))
+
 
 
 var car: CharacterBody3D
