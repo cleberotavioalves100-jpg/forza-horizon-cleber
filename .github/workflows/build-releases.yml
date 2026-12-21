@@ -84,10 +84,13 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub Release for version tags
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish GitHub Release v0.2.0
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v0.2.0
+          target_commitish: main
+          name: Forza Horizon Cleber v0.2.0
           generate_release_notes: true
           files: |
             build/ForzaHorizonCleber.apk
