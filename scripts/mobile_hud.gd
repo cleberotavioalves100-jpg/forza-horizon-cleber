@@ -377,7 +377,6 @@ func _apply_settings() -> void:
 	var main_scene := get_tree().current_scene
 	if main_scene != null and main_scene.has_method("apply_settings"):
 		main_scene.call("apply_settings", graphics_option.get_selected_id(), world_option.get_selected_id(), npc_option.get_selected_id(), camera_option.get_selected_id(), optimization_option.get_selected_id())
-	use_mph = speed_unit_option.get_selected_id() == 1
 	_back_to_menu()
 
 func _quit_game() -> void:
