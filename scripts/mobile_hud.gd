@@ -159,19 +159,15 @@ func _process(delta: float) -> void:
 		_toggle_full_map()
 	if _map_open:
 		# Analógico esquerdo move o cursor do mapa; X/Cross confirma o ponto.
-		var map_axis := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-		if map_axis.length_squared() > 0.01:
-			_map_cursor += map_axis * 220.0 * delta
+		var map_axis := Vector2.ZERO
+		var pads := Input.get_connected_joypads()
+		if not pads.is_empty():
+			map_axis.x = Input.get_joy_axis(pads[0], JOY_AXIS_LEFT_X)
+			map_axis.y = Input.get_joy_axis(pads[0], JOY_AXIS_LEFT_Y)
+		if map_axis.length() > 0.16:
+			_map_cursor += map_axis.limit_length(1.0) * 260.0 * delta
 			_map_cursor.x = clampf(_map_cursor.x, -205.0, 205.0)
 			_map_cursor.y = clampf(_map_cursor.y, -145.0, 145.0)
-		if Input.is_action_just_pressed("ui_accept"):
-			_map_destination_cursor = _map_cursor
-			_map_destination_selected = true
-			if full_map_panel != null:
-				var map_heading := full_map_panel.find_child("MapHeading", true, false) as Label
-				if map_heading != null:
-					map_heading.text = "DESTINO SELECIONADO"
-			_toggle_full_map()
 	if Input.is_action_just_pressed("open_garage"):
 		if _garage_open:
 			_close_garage()
@@ -317,7 +313,7 @@ func _build_hud() -> void:
 	var menu_button := Button.new()
 	menu_button.name = "MenuCircleButton"
 	menu_button.text = "☰"
-	menu_button.position = Vector2(20, 70)
+	menu_button.position = Vector2(20, 96)
 	menu_button.size = Vector2(48, 48)
 	_style_circle_button(menu_button)
 	menu_button.tooltip_text = "Menu (Start)"
@@ -329,7 +325,7 @@ func _build_hud() -> void:
 	var garage_button := Button.new()
 	garage_button.name = "GarageCircleButton"
 	garage_button.text = "▦"
-	garage_button.position = Vector2(76, 70)
+	garage_button.position = Vector2(76, 96)
 	garage_button.size = Vector2(48, 48)
 	_style_circle_button(garage_button)
 	garage_button.tooltip_text = "Garagem"
@@ -340,7 +336,7 @@ func _build_hud() -> void:
 
 	var respawn_button := Button.new()
 	respawn_button.text = "REPOSICIONAR"
-	respawn_button.position = Vector2(132, 70)
+	respawn_button.position = Vector2(132, 96)
 	respawn_button.size = Vector2(126, 48)
 	_style_circle_button(respawn_button)
 	respawn_button.add_theme_font_size_override("font_size", 12)
@@ -352,7 +348,7 @@ func _build_hud() -> void:
 
 	transmission_hud_button = Button.new()
 	transmission_hud_button.name = "TransmissionHudButton"
-	transmission_hud_button.position = Vector2(266, 70)
+	transmission_hud_button.position = Vector2(266, 96)
 	transmission_hud_button.size = Vector2(48, 48)
 	_style_circle_button(transmission_hud_button)
 	transmission_hud_button.tooltip_text = "Câmbio automático/manual"
@@ -411,7 +407,7 @@ func _build_hud() -> void:
 		_register_movable_control(gear_up_button, "gear_up")
 		var edit_controls_button := Button.new()
 		edit_controls_button.name = "EditControlsButton"
-		edit_controls_button.text = "MOVER BOTÕES"
+		edit_controls_button.text = "MAPEAR / MOVER"
 		edit_controls_button.anchor_left = 1.0
 		edit_controls_button.anchor_right = 1.0
 		edit_controls_button.position = Vector2(-160, 70)
@@ -602,7 +598,7 @@ func _open_title_settings() -> void:
 
 func _build_menu() -> void:
 	menu_panel = PanelContainer.new()
-	menu_panel.position = Vector2(20, 126)
+	menu_panel.position = Vector2(20, 146)
 	menu_panel.custom_minimum_size = Vector2(250, 0)
 	menu_panel.visible = false
 	add_child(menu_panel)
@@ -615,11 +611,12 @@ func _build_menu() -> void:
 	layout.add_child(title)
 	_add_menu_button(layout, Localization.get_text("resume"), _resume_game)
 	_add_menu_button(layout, Localization.get_text("settings"), _open_settings)
+	_add_menu_button(layout, "REINICIAR TODAS AS MISSÕES", _reset_all_missions)
 	_add_menu_button(layout, Localization.get_text("quit"), _quit_game)
 
 func _build_settings() -> void:
 	settings_panel = PanelContainer.new()
-	settings_panel.position = Vector2(285, 126)
+	settings_panel.position = Vector2(285, 146)
 	settings_panel.custom_minimum_size = Vector2(300, 0)
 	settings_panel.visible = false
 	add_child(settings_panel)
@@ -653,7 +650,7 @@ func _build_settings() -> void:
 	graphics_option.add_item("Baixa", 0)
 	graphics_option.add_item("Normal", 1)
 	graphics_option.add_item("Alta", 2)
-	graphics_option.select(1)
+	graphics_option.select(0)
 	layout.add_child(graphics_option)
 
 	layout.add_child(_make_label("Modo de otimização"))
@@ -662,7 +659,7 @@ func _build_settings() -> void:
 	optimization_option.add_item("Baixa (mais detalhes)", 0)
 	optimization_option.add_item("Alta (equilibrado)", 1)
 	optimization_option.add_item("Extrema (máximo desempenho)", 2)
-	optimization_option.select(1)
+	optimization_option.select(2)
 	layout.add_child(optimization_option)
 
 	var effects_note := _make_label("Sombras e efeitos visuais acompanham a qualidade gráfica.")
@@ -675,7 +672,7 @@ func _build_settings() -> void:
 	world_option.add_item("Pequeno", 0)
 	world_option.add_item("Médio", 1)
 	world_option.add_item("Grande", 2)
-	world_option.select(2)
+	world_option.select(0)
 	layout.add_child(world_option)
 
 	layout.add_child(_make_label("NPCs andando"))
@@ -684,7 +681,7 @@ func _build_settings() -> void:
 	npc_option.add_item("Nenhum", 0)
 	npc_option.add_item("5 NPCs", 5)
 	npc_option.add_item("10 NPCs", 10)
-	npc_option.select(1)
+	npc_option.select(0)
 	layout.add_child(npc_option)
 
 	layout.add_child(_make_label("Distância da câmera"))
@@ -723,8 +720,8 @@ func _build_garage() -> void:
 	garage_panel.anchor_bottom = 0.5
 	garage_panel.offset_left = -minf(size.x * 0.47, 430.0)
 	garage_panel.offset_right = minf(size.x * 0.47, 430.0)
-	garage_panel.offset_top = -minf(size.y * 0.46, 330.0)
-	garage_panel.offset_bottom = minf(size.y * 0.46, 330.0)
+	garage_panel.offset_top = -minf(size.y * 0.43, 300.0) + 24.0
+	garage_panel.offset_bottom = minf(size.y * 0.43, 300.0) + 24.0
 	garage_panel.visible = false
 	add_child(garage_panel)
 	var layout := VBoxContainer.new()
@@ -933,12 +930,15 @@ func _make_label(caption: String) -> Label:
 func _input(event: InputEvent) -> void:
 	if _map_open and event is InputEventJoypadButton and event.pressed:
 		var map_button := (event as InputEventJoypadButton).button_index
-		if map_button == 13: _map_cursor.x = maxf(_map_cursor.x - 30.0, -180.0)
-		elif map_button == 14: _map_cursor.x = minf(_map_cursor.x + 30.0, 180.0)
-		elif map_button == 11: _map_cursor.y = maxf(_map_cursor.y - 30.0, -130.0)
-		elif map_button == 12: _map_cursor.y = minf(_map_cursor.y + 30.0, 130.0)
-		if map_button in [11, 12, 13, 14]:
-			get_viewport().set_input_as_handled()
+		if map_button == 0:
+			_map_destination_cursor = _map_cursor
+			_map_destination_selected = true
+			if full_map_panel != null:
+				var map_heading := full_map_panel.find_child("MapHeading", true, false) as Label
+				if map_heading != null:
+					map_heading.text = "DESTINO SELECIONADO"
+			_toggle_full_map()
+		get_viewport().set_input_as_handled()
 		return
 	# Navegação explícita do DualShock: D-pad move o foco e X confirma.
 	if not (_menu_open or _garage_open):
@@ -1056,6 +1056,12 @@ func _apply_settings() -> void:
 		main_scene.call("apply_settings", graphics_option.get_selected_id(), world_option.get_selected_id(), npc_option.get_selected_id(), camera_option.get_selected_id(), optimization_option.get_selected_id())
 	_back_to_menu()
 
+func _reset_all_missions() -> void:
+	var mission_manager := get_tree().current_scene.get_node_or_null("MissionManager")
+	if mission_manager != null and mission_manager.has_method("reset_missions"):
+		mission_manager.call("reset_missions")
+	_resume_game()
+
 func _quit_game() -> void:
 	get_tree().paused = false
 	get_tree().quit()
@@ -1156,6 +1162,7 @@ func _start_controls_mapping() -> void:
 	get_tree().paused = false
 	_controls_edit_mode = true
 	if _edit_controls_button != null:
+		_edit_controls_button.visible = true
 		_edit_controls_button.text = "SALVAR POSIÇÕES"
 		_edit_controls_button.modulate = Color(1.0, 0.78, 0.25)
 
@@ -1207,8 +1214,8 @@ func _save_movable_control_position(button: Control) -> void:
 	_control_layout_config.save(_control_layout_path)
 
 func _toggle_camera_view() -> void:
-	if car != null:
-		car.set("camera_view_mode", (int(car.get("camera_view_mode")) + 1) % 2)
+	if car != null and car.has_method("toggle_camera_view"):
+		car.call("toggle_camera_view")
 
 func _reset_camera_position() -> void:
 	if car != null and car.has_method("reset_camera_position"):
