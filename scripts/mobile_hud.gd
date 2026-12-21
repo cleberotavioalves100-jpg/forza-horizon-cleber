@@ -350,7 +350,6 @@ func _build_hud() -> void:
 		edit_controls_button.pressed.connect(_toggle_controls_edit_mode.bind(edit_controls_button))
 		add_child(edit_controls_button)
 		_edit_controls_button = edit_controls_button
-		_register_movable_control(edit_controls_button, "edit_controls")
 
 func _on_minimap_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -1075,9 +1074,18 @@ func _start_controls_mapping() -> void:
 		_edit_controls_button.modulate = Color(1.0, 0.78, 0.25)
 
 func _toggle_controls_edit_mode(button: Button) -> void:
-	_controls_edit_mode = not _controls_edit_mode
-	button.text = "SALVAR POSIÇÕES" if _controls_edit_mode else "MOVER BOTÕES"
-	button.modulate = Color(1.0, 0.78, 0.25) if _controls_edit_mode else Color.WHITE
+	if _controls_edit_mode:
+		# Grava todas as posições somente quando o botão fixo é pressionado.
+		for node in get_children():
+			if node is Control and node.has_meta("control_layout_id"):
+				_save_movable_control_position(node as Control)
+		_controls_edit_mode = false
+		button.text = "MOVER BOTÕES"
+		button.modulate = Color.WHITE
+	else:
+		_controls_edit_mode = true
+		button.text = "SALVAR POSIÇÕES"
+		button.modulate = Color(1.0, 0.78, 0.25)
 
 func _on_movable_control_input(event: InputEvent, button: Control) -> void:
 	if not _controls_edit_mode:
@@ -1086,7 +1094,6 @@ func _on_movable_control_input(event: InputEvent, button: Control) -> void:
 		if event.pressed:
 			_dragging_control = button
 		else:
-			_save_movable_control_position(button)
 			_dragging_control = null
 	elif event is InputEventScreenDrag and _dragging_control == button:
 		_move_movable_control(button, event.relative)
@@ -1094,7 +1101,6 @@ func _on_movable_control_input(event: InputEvent, button: Control) -> void:
 		if event.pressed:
 			_dragging_control = button
 		else:
-			_save_movable_control_position(button)
 			_dragging_control = null
 	elif event is InputEventMouseMotion and _dragging_control == button and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_move_movable_control(button, event.relative)
