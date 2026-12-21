@@ -774,18 +774,12 @@ func _input(event: InputEvent) -> void:
 		_activate_focused_control()
 		get_viewport().set_input_as_handled()
 
+
+func _get_active_ui_controls() -> Array[Control]:
 	if _title_screen and title_panel != null and title_panel.visible:
-		var title_controls := _get_controls_in(title_panel)
-		return title_controls
+		return _get_controls_in(title_panel)
 	var root: Control = garage_panel if _garage_open else (settings_panel if settings_panel.visible else menu_panel)
-	var controls: Array[Control] = []
-	if root == null:
-		return controls
-	for node in root.find_children("*", "Control", true, false):
-		var control := node as Control
-		if control != null and control.is_visible_in_tree() and control.focus_mode != Control.FOCUS_NONE:
-			controls.append(control)
-	return controls
+	return _get_controls_in(root)
 
 
 func _get_controls_in(root: Control) -> Array[Control]:
