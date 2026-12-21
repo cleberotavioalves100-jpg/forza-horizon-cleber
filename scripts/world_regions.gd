@@ -1,12 +1,13 @@
 extends RefCounted
 class_name WorldRegions
 
-static func build(parent: Node3D, extent: float) -> void:
+static func build(parent: Node3D, extent: float, low_detail: bool = false) -> void:
 	_add_coast(parent, extent)
 	_add_village(parent)
 	_add_festival(parent)
-	_add_mountain_ranges(parent, extent)
-	_add_scenic_roads(parent, extent)
+	if not low_detail:
+		_add_mountain_ranges(parent, extent)
+		_add_scenic_roads(parent, extent)
 
 static func _box(parent: Node3D, name: String, pos: Vector3, dims: Vector3, color: Color) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
