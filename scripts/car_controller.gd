@@ -594,7 +594,8 @@ func _setup_gamepad_controls() -> void:
 	if not InputMap.has_action("enter_exit_vehicle"):
 		InputMap.add_action("enter_exit_vehicle")
 	_add_joy_button("enter_exit_vehicle", 0) # X: sair/entrar no carro
-	_add_key("enter_exit_vehicle", KEY_X) # PC: X também sai/entra
+	_add_key("enter_exit_vehicle", KEY_I) # PC: I entra/sai do carro
+	_add_key("enter_exit_vehicle", KEY_X) # X continua como tecla alternativa
 	_add_joy_button(_camera_toggle_joy_action, 2) # Quadrado alterna a câmera
 	_add_joy_axis("steer_left", 0, -1.0)
 	_add_joy_axis("steer_right", 0, 1.0)
