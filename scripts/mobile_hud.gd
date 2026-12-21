@@ -1108,10 +1108,19 @@ func _toggle_camera_lock(button: Button) -> void:
 	var locked: bool = bool(car.call("toggle_camera_control_lock"))
 	button.text = "CAM TRAVADA" if locked else "TRAVAR CAM"
 
+var _active_mobile_actions: Array[String] = []
+const MAX_SIMULTANEOUS_MOBILE_BUTTONS: int = 4
+
 func _press_action(action: String) -> void:
+	if action in _active_mobile_actions:
+		return
+	if _active_mobile_actions.size() >= MAX_SIMULTANEOUS_MOBILE_BUTTONS:
+		return
+	_active_mobile_actions.append(action)
 	Input.action_press(action)
 
 func _release_action(action: String) -> void:
+	_active_mobile_actions.erase(action)
 	Input.action_release(action)
 
 func _exit_tree() -> void:
