@@ -12,10 +12,10 @@ var _npc_directions: Array[float] = []
 var _traffic_npcs: Array[Node3D] = []
 var _traffic_speeds: Array[float] = []
 var _traffic_wheels: Array[Array] = []
-var graphics_quality: int = 1
-var optimization_mode: int = 1
-var world_size: int = 2
-var npc_count: int = 5
+var graphics_quality: int = 0
+var optimization_mode: int = 2
+var world_size: int = 0
+var npc_count: int = 0
 var camera_distance: int = 1
 
 func _ready() -> void:
@@ -167,8 +167,9 @@ func _build_world() -> void:
 		_add_tree(-300.0, float(z))
 		_add_tree(300.0, float(z))
 
-	_add_field_vegetation(extent)
-	WorldRegions.build(_generated_world, extent)
+	if optimization_mode < 2:
+		_add_field_vegetation(extent)
+	WorldRegions.build(_generated_world, extent, optimization_mode >= 2)
 
 	_add_map_fences(extent)
 
@@ -202,8 +203,9 @@ func _build_world() -> void:
 	world_env.environment = environment
 	_generated_world.add_child(world_env)
 
-	_create_walking_npcs()
-	_create_traffic_npcs()
+	if optimization_mode < 2:
+		_create_walking_npcs()
+		_create_traffic_npcs()
 
 
 func _add_road_edge_details() -> void:
