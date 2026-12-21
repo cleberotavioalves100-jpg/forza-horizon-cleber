@@ -1,13 +1,16 @@
 extends Node
 
 signal language_changed
+signal money_changed(balance: int)
 
 var language: String = "pt_BR"
+var money: int = 10000
 var _config := ConfigFile.new()
 
 func _ready() -> void:
 	if _config.load("user://settings.cfg") == OK:
 		language = str(_config.get_value("game", "language", "pt_BR"))
+	money = int(_config.get_value("game", "money", 10000))
 
 func set_language(value: String) -> void:
 	var next_language := "en" if value == "en" else "pt_BR"
@@ -42,3 +45,23 @@ func get_npc_line(index: int) -> String:
 	var en := ["Hey! Welcome to the festival!", "The next race is about to start!", "What an awesome car!", "Follow the blue signs!"]
 	var lines: Array = en if language == "en" else pt
 	return lines[posmod(index, lines.size())]
+
+func get_money_text() -> String:
+	return "US$ %d" % money
+
+func add_money(amount: int) -> void:
+	if amount <= 0:
+		return
+	money += amount
+	_config.set_value("game", "money", money)
+	_config.save("user://settings.cfg")
+	money_changed.emit(money)
+
+func spend_money(amount: int) -> bool:
+	if amount <= 0 or money < amount:
+		return false
+	money -= amount
+	_config.set_value("game", "money", money)
+	_config.save("user://settings.cfg")
+	money_changed.emit(money)
+	return true
