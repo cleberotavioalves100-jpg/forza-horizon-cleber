@@ -414,21 +414,37 @@ func _build_title_menu() -> void:
 
 func _make_title_button(caption: String, callback: Callable) -> Button:
 	var button := Button.new()
-	button.text = caption
-	button.custom_minimum_size = Vector2(270, 43)
+	button.text = "   " + caption
+	button.custom_minimum_size = Vector2(270, 46)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_ALL
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_font_size_override("font_size", 15)
+	button.add_theme_color_override("font_color", Color(0.91, 0.95, 0.98))
+	button.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
+	button.add_theme_color_override("font_focus_color", Color(1.0, 1.0, 1.0))
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.035, 0.13, 0.20, 0.96)
-	normal.border_color = Color(0.12, 0.42, 0.56, 0.9)
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(9)
+	normal.bg_color = Color(0.035, 0.045, 0.055, 0.97)
+	normal.border_color = Color(0.18, 0.21, 0.24, 0.95)
+	normal.border_width_left = 4
+	normal.border_width_top = 1
+	normal.border_width_right = 1
+	normal.border_width_bottom = 1
+	normal.border_color = Color(0.95, 0.39, 0.10, 0.95)
+	normal.set_corner_radius_all(5)
+	normal.content_margin_left = 8
+	normal.content_margin_right = 12
 	button.add_theme_stylebox_override("normal", normal)
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.06, 0.30, 0.43, 1.0)
-	hover.border_color = Color(0.22, 0.82, 1.0, 1.0)
+	hover.bg_color = Color(0.15, 0.075, 0.035, 1.0)
+	hover.border_color = Color(1.0, 0.48, 0.13, 1.0)
+	hover.shadow_color = Color(0.95, 0.28, 0.04, 0.18)
+	hover.shadow_size = 5
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("focus", hover)
+	var pressed := hover.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.25, 0.10, 0.035, 1.0)
+	button.add_theme_stylebox_override("pressed", pressed)
 	button.pressed.connect(callback)
 	return button
 
