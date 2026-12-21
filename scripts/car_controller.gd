@@ -41,6 +41,7 @@ var _last_dpad_right_ms: int = -1000
 var _camera_curve_yaw: float = 0.0
 var _mouse_camera_active: bool = false
 var _camera_toggle_joy_action: String = "toggle_camera_view"
+var _camera_lock_key_action: String = "toggle_camera_lock"
 var current_gear: int = 1
 var manual_transmission: bool = false
 var engine_rpm_value: int = 850
@@ -385,10 +386,12 @@ func _add_car_glass_and_trim(paint: Material) -> void:
 	glass.metallic = 0.38
 	glass.roughness = 0.12
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-	_add_box(Vector3(1.18, 0.39, 0.055), Vector3(0, 1.24, -0.91), Color(0.025, 0.055, 0.075))
-	_add_box(Vector3(1.12, 0.34, 0.055), Vector3(0, 1.22, 0.70), Color(0.025, 0.055, 0.075))
+	glass.albedo_color = Color(0.10, 0.22, 0.28, 0.18)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_add_box(Vector3(1.18, 0.39, 0.055), Vector3(0, 1.24, -0.91), glass)
+	_add_box(Vector3(1.12, 0.34, 0.055), Vector3(0, 1.22, 0.70), glass)
 	for side in [-1.0, 1.0]:
-		_add_box(Vector3(0.045, 0.48, 1.22), Vector3(side * 0.735, 1.20, -0.10), Color(0.025, 0.055, 0.075))
+		_add_box(Vector3(0.045, 0.48, 1.22), Vector3(side * 0.735, 1.20, -0.10), glass)
 		_add_box(Vector3(0.10, 0.09, 1.55), Vector3(side * 0.91, 0.55, 0.0), Color(0.055, 0.06, 0.065))
 	# Grade dianteira, difusor traseiro e ponteiras de escape.
 	_add_box(Vector3(0.82, 0.22, 0.055), Vector3(0, 0.59, -2.045), Color(0.018, 0.02, 0.023))
@@ -587,7 +590,7 @@ func _update_on_foot(delta: float) -> void:
 
 func _setup_gamepad_controls() -> void:
 	# Mapeamento padrão para controles USB compatíveis com o layout PlayStation.
-	var actions := ["accelerate", "brake", "steer_left", "steer_right", "handbrake", "shift_up", "shift_down", "horn", _camera_toggle_joy_action]
+	var actions := ["accelerate", "brake", "steer_left", "steer_right", "handbrake", "shift_up", "shift_down", "horn", _camera_toggle_joy_action, _camera_lock_key_action]
 	for action in actions:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -608,6 +611,7 @@ func _setup_gamepad_controls() -> void:
 	_add_key("shift_down", KEY_Q)
 	_add_key("shift_up", KEY_E)
 	_add_key(_camera_toggle_joy_action, KEY_C)
+	_add_key(_camera_lock_key_action, KEY_K) # PC: K trava/destrava a câmera
 
 func _add_joy_button(action: String, button_number: int) -> void:
 	var event := InputEventJoypadButton.new()
@@ -663,6 +667,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _update_camera_input(delta: float) -> void:
 	if Input.is_action_just_pressed(_camera_toggle_joy_action):
 		camera_view_mode = (camera_view_mode + 1) % 2
+	if Input.is_action_just_pressed(_camera_lock_key_action):
+		camera_control_locked = not camera_control_locked
 	if camera_control_locked:
 		return
 	var pads := Input.get_connected_joypads()
