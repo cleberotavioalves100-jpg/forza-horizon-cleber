@@ -37,6 +37,8 @@ var camera_yaw: float = 0.0
 var camera_pitch: float = 0.12
 var camera_view_mode: int = 0
 var camera_control_locked: bool = false
+var _last_dpad_right_ms: int = -1000
+var _camera_curve_yaw: float = 0.0
 var _mouse_camera_active: bool = false
 var _camera_toggle_joy_action: String = "toggle_camera_view"
 var current_gear: int = 1
@@ -639,6 +641,17 @@ func _add_joy_axis(action: String, axis_number: int, direction: float) -> void:
 		InputMap.action_add_event(action, event)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == 14:
+		var now_ms: int = Time.get_ticks_msec()
+		if now_ms - _last_dpad_right_ms <= 350:
+			camera_control_locked = false
+			reset_camera_position()
+			_last_dpad_right_ms = -1000
+		else:
+			camera_control_locked = not camera_control_locked
+			_last_dpad_right_ms = now_ms
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		_mouse_camera_active = event.pressed
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if _mouse_camera_active else Input.MOUSE_MODE_VISIBLE
@@ -680,6 +693,10 @@ func _update_camera(delta: float) -> void:
 		camera.look_at(foot_target, Vector3.UP)
 		return
 	var speed_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
+	if not camera_control_locked and not _on_foot:
+		var steering_for_camera: float = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+		var curve_target: float = -steering_for_camera * clampf(speed_factor, 0.0, 1.0) * 0.30
+		_camera_curve_yaw = lerpf(_camera_curve_yaw, curve_target, clampf(delta * 2.8, 0.0, 1.0))
 	camera.fov = lerpf(camera.fov, 76.0 + speed_factor * 1.5, clampf(delta * 2.0, 0.0, 1.0))
 	if camera_view_mode == 1:
 		# Câmera de primeira pessoa dentro da cabine, olhando pelo para-brisa.
@@ -689,7 +706,7 @@ func _update_camera(delta: float) -> void:
 	var reverse_target_yaw: float = PI if speed < -0.5 else 0.0
 	_reverse_camera_yaw = lerp_angle(_reverse_camera_yaw, reverse_target_yaw, clampf(delta * 4.5, 0.0, 1.0))
 	var target: Vector3 = global_position + Vector3(0, 1.22, 0) - global_transform.basis.z * (2.2 + speed_factor)
-	var orbit := Basis(Vector3.UP, camera_yaw + _reverse_camera_yaw)
+	var orbit := Basis(Vector3.UP, camera_yaw + _camera_curve_yaw + _reverse_camera_yaw)
 	var orbit_offset := orbit * Vector3(0, 0, base_distance + speed_factor * 0.55)
 	var height := base_distance * (0.43 if camera_view_mode == 0 else 0.34) + speed_factor * 0.30
 	var pitch_offset := Vector3(0, sin(camera_pitch) * base_distance, 0)
@@ -732,6 +749,7 @@ func toggle_camera_control_lock() -> bool:
 
 func reset_camera_position() -> void:
 	camera_yaw = 0.0
+	_camera_curve_yaw = 0.0
 	camera_pitch = 0.12
 	camera_view_mode = 0
 	_reverse_camera_yaw = 0.0
