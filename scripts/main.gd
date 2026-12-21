@@ -10,6 +10,7 @@ var _npcs: Array[Node3D] = []
 var _npc_directions: Array[float] = []
 var _traffic_npcs: Array[Node3D] = []
 var _traffic_speeds: Array[float] = []
+var _traffic_wheels: Array[Array] = []
 var graphics_quality: int = 1
 var optimization_mode: int = 1
 var world_size: int = 2
@@ -110,6 +111,7 @@ func _build_world() -> void:
 	_npc_directions.clear()
 	_traffic_npcs.clear()
 	_traffic_speeds.clear()
+	_traffic_wheels.clear()
 
 	var extent: float = [520.0, 700.0, 900.0][world_size]
 	var ground_width: float = extent * 2.0 + 40.0
@@ -305,14 +307,50 @@ func _create_traffic_npcs() -> void:
 		glass.roughness = 0.16
 		cabin.material_override = glass
 		npc_car.add_child(cabin)
+		# Quatro rodas visíveis, com pneus e calotas leves para os carros do trânsito.
+		var npc_wheels: Array[Node3D] = []
+		var tire_material := StandardMaterial3D.new()
+		tire_material.albedo_color = Color(0.018, 0.018, 0.022)
+		tire_material.roughness = 0.96
+		var rim_material := StandardMaterial3D.new()
+		rim_material.albedo_color = Color(0.58, 0.62, 0.68)
+		rim_material.metallic = 0.88
+		rim_material.roughness = 0.22
+		for wheel_x in [-0.92, 0.92]:
+			for wheel_z in [-1.28, 1.28]:
+				var wheel_pivot := Node3D.new()
+				wheel_pivot.position = Vector3(wheel_x, 0.43, wheel_z)
+				npc_car.add_child(wheel_pivot)
+				var tire := MeshInstance3D.new()
+				var tire_mesh := CylinderMesh.new()
+				tire_mesh.top_radius = 0.39
+				tire_mesh.bottom_radius = 0.39
+				tire_mesh.height = 0.22
+				tire.mesh = tire_mesh
+				tire.rotation_degrees.z = 90.0
+				tire.material_override = tire_material
+				wheel_pivot.add_child(tire)
+				var rim := MeshInstance3D.new()
+				var rim_mesh := CylinderMesh.new()
+				rim_mesh.top_radius = 0.22
+				rim_mesh.bottom_radius = 0.22
+				rim_mesh.height = 0.235
+				rim.mesh = rim_mesh
+				rim.rotation_degrees.z = 90.0
+				rim.material_override = rim_material
+				wheel_pivot.add_child(rim)
+				npc_wheels.append(wheel_pivot)
 		_generated_world.add_child(npc_car)
 		_traffic_npcs.append(npc_car)
+		_traffic_wheels.append(npc_wheels)
 		_traffic_speeds.append(12.0 + float(i) * 2.0 if i % 2 == 0 else -10.0 - float(i))
 
 func _update_traffic_npcs(delta: float) -> void:
 	for i in range(_traffic_npcs.size()):
 		var traffic_car: Node3D = _traffic_npcs[i]
 		traffic_car.position.z += _traffic_speeds[i] * delta
+		for wheel in _traffic_wheels[i]:
+			wheel.rotate_x(delta * _traffic_speeds[i] / 0.39)
 		if traffic_car.position.z > 215.0:
 			traffic_car.position.z = -215.0
 		elif traffic_car.position.z < -215.0:
