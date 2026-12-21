@@ -24,7 +24,7 @@ class SpeedometerGauge extends Control:
 		if font == null:
 			return
 		var speed_text := str(int(round(speed_value)))
-		var speed_size := 35
+		var speed_size := 38
 		var speed_width := font.get_string_size(speed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, speed_size).x
 		draw_string(font, center + Vector2(-speed_width * 0.5, 8.0), speed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, speed_size, Color.WHITE)
 		var unit := "mph" if use_mph else "km/h"
@@ -39,7 +39,25 @@ class SpeedometerGauge extends Control:
 
 
 var car: CharacterBody3D
+class MiniMapDisplay extends Control:
+	var player_position: Vector3 = Vector3.ZERO
+
+	func _draw() -> void:
+		var rect := Rect2(Vector2.ZERO, size)
+		draw_rect(rect, Color(0.018, 0.045, 0.065, 0.88), true)
+		draw_rect(rect, Color(0.20, 0.62, 0.82, 0.95), false, 2.0)
+		var center := size * 0.5
+		draw_rect(Rect2(Vector2(center.x - 5.0, 5.0), Vector2(10.0, size.y - 10.0)), Color(0.36, 0.42, 0.46, 1.0), true)
+		draw_rect(Rect2(Vector2(5.0, center.y - 5.0), Vector2(size.x - 10.0, 10.0)), Color(0.36, 0.42, 0.46, 1.0), true)
+		var px := center.x + clampf(player_position.x / 900.0, -0.42, 0.42) * size.x
+		var py := center.y + clampf(player_position.z / 900.0, -0.42, 0.42) * size.y
+		draw_circle(Vector2(px, py), 5.5, Color(0.20, 0.88, 1.0, 1.0))
+		draw_circle(Vector2(px, py), 8.0, Color(0.20, 0.88, 1.0, 0.28))
+
+
 var speedometer: SpeedometerGauge
+var minimap: MiniMapDisplay
+var currency_label: Label
 var transmission_hud_button: Button
 var car_label: Label
 var menu_panel: PanelContainer
@@ -107,19 +125,53 @@ func _process(delta: float) -> void:
 			_toggle_menu()
 
 func _build_hud() -> void:
+	# Cabeçalho compacto: nome do jogo e moeda, sem ocupar o centro da tela.
+	var header := PanelContainer.new()
+	header.name = "ForzaHudHeader"
+	header.position = Vector2(20, 18)
+	header.custom_minimum_size = Vector2(250, 42)
+	var header_style := StyleBoxFlat.new()
+	header_style.bg_color = Color(0.012, 0.035, 0.055, 0.82)
+	header_style.border_color = Color(0.12, 0.48, 0.68, 0.9)
+	header_style.set_border_width_all(1)
+	header_style.set_corner_radius_all(9)
+	header.add_theme_stylebox_override("panel", header_style)
+	var header_row := HBoxContainer.new()
+	header_row.add_theme_constant_override("separation", 12)
+	header.add_child(header_row)
+	var game_title := Label.new()
+	game_title.text = "HORIZON  •  CLEBER"
+	game_title.add_theme_font_size_override("font_size", 14)
+	game_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_row.add_child(game_title)
+	currency_label = Label.new()
+	currency_label.text = "US$"
+	currency_label.add_theme_color_override("font_color", Color(0.35, 0.88, 1.0))
+	currency_label.add_theme_font_size_override("font_size", 17)
+	header_row.add_child(currency_label)
+	add_child(header)
+
+	minimap = MiniMapDisplay.new()
+	minimap.name = "ForzaMiniMap"
+	minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	minimap.position = Vector2(-166, 18)
+	minimap.size = Vector2(148, 112)
+	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(minimap)
+
 	speedometer = SpeedometerGauge.new()
 	speedometer.name = "ForzaStyleSpeedometer"
 	speedometer.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	speedometer.position = Vector2(-246, -246)
-	speedometer.size = Vector2(230, 230)
+	speedometer.position = Vector2(-226, -226)
+	speedometer.size = Vector2(210, 210)
 	speedometer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(speedometer)
 
 	var menu_button := Button.new()
 	menu_button.name = "MenuCircleButton"
 	menu_button.text = "☰"
-	menu_button.position = Vector2(20, 20)
-	menu_button.size = Vector2(54, 54)
+	menu_button.position = Vector2(20, 70)
+	menu_button.size = Vector2(48, 48)
 	_style_circle_button(menu_button)
 	menu_button.tooltip_text = "Menu (Start)"
 	menu_button.pressed.connect(_toggle_menu)
@@ -128,42 +180,56 @@ func _build_hud() -> void:
 	var garage_button := Button.new()
 	garage_button.name = "GarageCircleButton"
 	garage_button.text = "▦"
-	garage_button.position = Vector2(84, 20)
-	garage_button.size = Vector2(54, 54)
+	garage_button.position = Vector2(76, 70)
+	garage_button.size = Vector2(48, 48)
 	_style_circle_button(garage_button)
-	garage_button.tooltip_text = "Garagem (R3)"
+	garage_button.tooltip_text = "Garagem"
 	garage_button.pressed.connect(_open_garage)
 	add_child(garage_button)
 
 	var respawn_button := Button.new()
 	respawn_button.text = "REPOSICIONAR"
-	respawn_button.position = Vector2(310, 20)
-	respawn_button.size = Vector2(150, 44)
+	respawn_button.position = Vector2(132, 70)
+	respawn_button.size = Vector2(126, 48)
+	_style_circle_button(respawn_button)
+	respawn_button.add_theme_font_size_override("font_size", 12)
 	respawn_button.pressed.connect(_respawn_car)
 	add_child(respawn_button)
 
 	transmission_hud_button = Button.new()
 	transmission_hud_button.name = "TransmissionHudButton"
-	transmission_hud_button.position = Vector2(148, 20)
-	transmission_hud_button.size = Vector2(54, 54)
+	transmission_hud_button.position = Vector2(266, 70)
+	transmission_hud_button.size = Vector2(48, 48)
 	_style_circle_button(transmission_hud_button)
-	transmission_hud_button.tooltip_text = "Câmbio automático/manual (M / Y / Triângulo)"
+	transmission_hud_button.tooltip_text = "Câmbio automático/manual"
 	transmission_hud_button.pressed.connect(_toggle_transmission)
 	add_child(transmission_hud_button)
 	_update_transmission_hud_button()
 
 	if DisplayServer.is_touchscreen_available():
-		_add_hold_button("◀", "steer_left", Vector2(24, -116), Vector2(92, 92), true)
-		_add_hold_button("▶", "steer_right", Vector2(124, -116), Vector2(92, 92), true)
-		_add_hold_button("FREIO", "brake", Vector2(-220, -116), Vector2(92, 92), false)
-		_add_hold_button("ACELERAR", "accelerate", Vector2(-116, -116), Vector2(108, 92), false)
-		_add_hold_button("HAND", "handbrake", Vector2(-116, -220), Vector2(108, 78), false)
-		_add_hold_button("− MARCHA", "shift_down", Vector2(24, -220), Vector2(92, 68), true)
-		_add_hold_button("+ MARCHA", "shift_up", Vector2(124, -220), Vector2(108, 68), true)
+		# Direção à esquerda; aceleração e freio à direita, no estilo de jogos mobile.
+		_add_hold_button("◀", "steer_left", Vector2(20, -112), Vector2(76, 76), true)
+		_add_hold_button("▶", "steer_right", Vector2(104, -112), Vector2(76, 76), true)
+		_add_hold_button("FREIO", "brake", Vector2(-174, -112), Vector2(76, 76), false)
+		_add_hold_button("ACELERAR", "accelerate", Vector2(-90, -112), Vector2(90, 76), false)
+		_add_hold_button("HAND", "handbrake", Vector2(-90, -198), Vector2(90, 62), false)
+		_add_hold_button("−", "shift_down", Vector2(20, -198), Vector2(76, 62), true)
+		_add_hold_button("+", "shift_up", Vector2(104, -198), Vector2(76, 62), true)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and speedometer != null:
+		var short_side := minf(size.x, size.y)
+		var gauge_size := clampf(short_side * 0.30, 142.0, 210.0)
+		speedometer.size = Vector2(gauge_size, gauge_size)
+		speedometer.position = Vector2(-gauge_size - 14.0, -gauge_size - 14.0)
+		if minimap != null:
+			var map_width := clampf(size.x * 0.19, 112.0, 148.0)
+			minimap.size = Vector2(map_width, map_width * 0.76)
+			minimap.position = Vector2(-map_width - 16.0, 18.0)
 
 func _build_menu() -> void:
 	menu_panel = PanelContainer.new()
-	menu_panel.position = Vector2(20, 76)
+	menu_panel.position = Vector2(20, 126)
 	menu_panel.custom_minimum_size = Vector2(250, 0)
 	menu_panel.visible = false
 	add_child(menu_panel)
@@ -180,7 +246,7 @@ func _build_menu() -> void:
 
 func _build_settings() -> void:
 	settings_panel = PanelContainer.new()
-	settings_panel.position = Vector2(285, 76)
+	settings_panel.position = Vector2(285, 126)
 	settings_panel.custom_minimum_size = Vector2(300, 0)
 	settings_panel.visible = false
 	add_child(settings_panel)
@@ -445,13 +511,13 @@ func _add_hold_button(caption: String, action: String, offset: Vector2, dimensio
 	button.offset_right = offset.x + dimensions.x
 	button.offset_top = offset.y
 	button.offset_bottom = offset.y + dimensions.y
-	button.add_theme_font_size_override("font_size", 18)
+	button.add_theme_font_size_override("font_size", 15)
 	button.modulate = Color(1, 1, 1, 0.92)
 	var button_style := StyleBoxFlat.new()
 	button_style.bg_color = Color(0.035, 0.12, 0.22, 0.82)
 	button_style.border_color = Color(0.12, 0.55, 0.82, 0.95)
 	button_style.set_border_width_all(2)
-	button_style.set_corner_radius_all(18)
+	button_style.set_corner_radius_all(14)
 	button.add_theme_stylebox_override("normal", button_style)
 	var down_style := button_style.duplicate() as StyleBoxFlat
 	down_style.bg_color = Color(0.08, 0.38, 0.58, 0.98)
