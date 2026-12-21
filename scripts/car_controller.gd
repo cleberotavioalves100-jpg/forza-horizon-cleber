@@ -442,14 +442,14 @@ func _setup_gamepad_controls() -> void:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
 	_add_joy_button("accelerate", 0) # X / Cross
-	_add_joy_button("brake", 1) # Círculo
+	_add_joy_button("handbrake", 1) # Círculo: freio de mão / drift
 	_add_joy_button(_camera_toggle_joy_action, 2) # Quadrado alterna a câmera
 	_add_joy_button("steer_left", 13) # Direcional esquerdo
 	_add_joy_button("steer_right", 14) # Direcional direito
 	_add_joy_axis("steer_left", 0, -1.0)
 	_add_joy_axis("steer_right", 0, 1.0)
-	_add_joy_axis("brake", 4, 1.0)
-	_add_joy_axis("accelerate", 5, 1.0)
+	_add_joy_axis("brake", 4, 1.0) # L2: freio e ré no automático
+	_add_joy_axis("accelerate", 5, 1.0) # R2: acelerar
 	_add_joy_button("shift_down", 9) # L1: reduzir marcha
 	_add_joy_button("shift_up", 10) # R1: aumentar marcha
 	_add_key("shift_down", KEY_Q)
