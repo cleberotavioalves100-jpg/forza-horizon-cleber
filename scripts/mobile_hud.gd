@@ -82,6 +82,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_hud()
+	Localization.money_changed.connect(_update_money_label)
+	_update_money_label()
 	_build_menu()
 	_build_settings()
 	_build_garage()
@@ -146,7 +148,7 @@ func _build_hud() -> void:
 	game_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header_row.add_child(game_title)
 	currency_label = Label.new()
-	currency_label.text = "US$"
+	currency_label.text = Localization.get_money_text()
 	currency_label.add_theme_color_override("font_color", Color(0.35, 0.88, 1.0))
 	currency_label.add_theme_font_size_override("font_size", 17)
 	header_row.add_child(currency_label)
@@ -545,3 +547,7 @@ func _exit_tree() -> void:
 	get_tree().paused = false
 	for action in ["accelerate", "brake", "steer_left", "steer_right", "handbrake", "shift_up", "shift_down"]:
 		Input.action_release(action)
+
+func _update_money_label(_balance: int = 0) -> void:
+	if currency_label != null:
+		currency_label.text = Localization.get_money_text()
