@@ -723,6 +723,12 @@ func _update_controller_rumble(delta: float) -> void:
 	for device in Input.get_connected_joypads():
 		Input.start_joy_vibration(device, intensity * 0.45, intensity, 0.18)
 
+func reset_camera_position() -> void:
+	camera_yaw = 0.0
+	camera_pitch = 0.12
+	camera_view_mode = 0
+	_reverse_camera_yaw = 0.0
+
 func set_camera_distance(mode: int) -> void:
 	camera_distance_mode = clampi(mode, 0, 2)
 
