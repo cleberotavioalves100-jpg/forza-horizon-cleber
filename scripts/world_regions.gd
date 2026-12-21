@@ -5,6 +5,8 @@ static func build(parent: Node3D, extent: float) -> void:
 	_add_coast(parent, extent)
 	_add_village(parent)
 	_add_festival(parent)
+	_add_mountain_ranges(parent, extent)
+	_add_scenic_roads(parent, extent)
 
 static func _box(parent: Node3D, name: String, pos: Vector3, dims: Vector3, color: Color) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
@@ -78,3 +80,85 @@ static func _add_festival(parent: Node3D) -> void:
 	for side in [-1.0, 1.0]:
 		_box(parent, "FestivalTower_%d" % int(side), Vector3(-225.0 + side * 25.0, 4.0, -238.0), Vector3(3.0, 8.0, 3.0), Color(0.08, 0.10, 0.14))
 		_box(parent, "FestivalBanner_%d" % int(side), Vector3(-225.0 + side * 25.0, 6.0, -236.35), Vector3(2.2, 2.8, 0.08), Color(0.04, 0.42, 0.62))
+
+
+static func _add_mountain_ranges(parent: Node3D, extent: float) -> void:
+	# Silhuetas low-poly ao fundo: poucos meshes, sem colisão e sem sombras.
+	var mountain_colors: Array[Color] = [
+		Color(0.22, 0.29, 0.27),
+		Color(0.28, 0.34, 0.30),
+		Color(0.34, 0.39, 0.33)
+	]
+	var positions: Array[Vector3] = [
+		Vector3(-extent * 0.48, 0.0, -extent * 0.48),
+		Vector3(-extent * 0.25, 0.0, -extent * 0.58),
+		Vector3(0.02 * extent, 0.0, -extent * 0.60),
+		Vector3(extent * 0.34, 0.0, -extent * 0.48),
+		Vector3(-extent * 0.58, 0.0, -extent * 0.10),
+		Vector3(-extent * 0.55, 0.0, extent * 0.30),
+		Vector3(-extent * 0.30, 0.0, extent * 0.55),
+		Vector3(0.02 * extent, 0.0, extent * 0.58),
+		Vector3(extent * 0.34, 0.0, extent * 0.50),
+		Vector3(extent * 0.48, 0.0, extent * 0.18)
+	]
+	for i in range(positions.size()):
+		var peak := MeshInstance3D.new()
+		peak.name = "DistantMountain_%02d" % i
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 1.0
+		cone.height = 1.0
+		cone.radial_segments = 7
+		cone.rings = 1
+		peak.mesh = cone
+		var base_radius := extent * (0.095 if i % 3 == 0 else 0.075)
+		var mountain_height := extent * (0.18 if i % 3 == 0 else 0.13)
+		peak.scale = Vector3(base_radius, mountain_height, base_radius)
+		peak.position = positions[i] + Vector3(0.0, mountain_height * 0.5 - 1.0, 0.0)
+		peak.rotation.y = float(i) * 0.61
+		var material := StandardMaterial3D.new()
+		material.albedo_color = mountain_colors[i % mountain_colors.size()]
+		material.roughness = 1.0
+		peak.material_override = material
+		parent.add_child(peak)
+
+
+static func _add_scenic_roads(parent: Node3D, extent: float) -> void:
+	# Estradas secundárias largas e conectadas visualmente à malha principal.
+	# A superfície do terreno continua dirigível, mesmo fora do asfalto.
+	var asphalt := StandardMaterial3D.new()
+	asphalt.albedo_color = Color(0.105, 0.11, 0.12)
+	asphalt.roughness = 0.94
+	var shoulder := StandardMaterial3D.new()
+	shoulder.albedo_color = Color(0.30, 0.30, 0.27)
+	shoulder.roughness = 1.0
+	var road_length := minf(extent * 0.72, 620.0)
+	var road_width := 17.0
+	var segments: Array[Dictionary] = [
+		{"at": Vector3(-extent * 0.28, 0.075, 120.0), "angle": -0.22},
+		{"at": Vector3(-extent * 0.43, 0.075, -40.0), "angle": -0.62},
+		{"at": Vector3(-extent * 0.40, 0.075, -extent * 0.34), "angle": 0.12},
+		{"at": Vector3(-extent * 0.12, 0.075, -extent * 0.47), "angle": 0.58},
+		{"at": Vector3(extent * 0.24, 0.075, -extent * 0.40), "angle": 0.92}
+	]
+	for i in range(segments.size()):
+		var data: Dictionary = segments[i]
+		var road := MeshInstance3D.new()
+		road.name = "ScenicRoad_%02d" % i
+		var road_mesh := BoxMesh.new()
+		road_mesh.size = Vector3(road_width, 0.14, road_length)
+		road.mesh = road_mesh
+		road.position = data["at"]
+		road.rotation.y = float(data["angle"])
+		road.material_override = asphalt
+		parent.add_child(road)
+		var edge_mesh := BoxMesh.new()
+		edge_mesh.size = Vector3(0.45, 0.025, road_length)
+		for side in [-1.0, 1.0]:
+			var edge := MeshInstance3D.new()
+			edge.name = "ScenicRoadEdge_%02d_%d" % [i, int(side)]
+			edge.mesh = edge_mesh
+			edge.position = data["at"] + Vector3(side * road_width * 0.5, 0.085, 0.0)
+			edge.rotation.y = float(data["angle"])
+			edge.material_override = shoulder
+			parent.add_child(edge)
