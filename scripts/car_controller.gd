@@ -25,6 +25,9 @@ var _engine_time: float = 0.0
 var _engine_start_timer: float = 1.35
 var _engine_start_envelope: float = 0.0
 var _reverse_camera_yaw: float = 0.0
+var _on_foot: bool = false
+var _parked_vehicle_transform: Transform3D
+var _driver_avatar: Node3D
 var _rumble_timer: float = 0.0
 var _limiter_rumble_timer: float = 0.0
 var _limiter_phase: float = 0.0
@@ -53,6 +56,11 @@ func _ready() -> void:
 	_build_horn_audio()
 
 func _physics_process(delta: float) -> void:
+	if Input.is_action_just_pressed("enter_exit_vehicle"):
+		_toggle_vehicle_mode()
+	if _on_foot:
+		_update_on_foot(delta)
+		return
 	var throttle: float = Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
 	var steering: float = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
 	var handbrake: bool = Input.is_action_pressed("handbrake")
@@ -496,17 +504,91 @@ func _add_box(dimensions: Vector3, at: Vector3, color_or_material: Variant, emis
 	mesh_instance.material_override = material
 	_visual_root.add_child(mesh_instance)
 
+
+func _toggle_vehicle_mode() -> void:
+	if not _on_foot:
+		if absf(speed) > 1.0:
+			return
+		_parked_vehicle_transform = global_transform
+		_on_foot = true
+		if _visual_root != null:
+			_visual_root.visible = false
+		_driver_avatar = Node3D.new()
+		_driver_avatar.name = "PlayerOnFoot"
+		add_child(_driver_avatar)
+		var body_mesh := MeshInstance3D.new()
+		var capsule := CapsuleMesh.new()
+		capsule.radius = 0.28
+		capsule.height = 1.25
+		body_mesh.mesh = capsule
+		body_mesh.position.y = 0.78
+		var body_mat := StandardMaterial3D.new()
+		body_mat.albedo_color = Color(0.16, 0.38, 0.82)
+		body_mesh.material_override = body_mat
+		_driver_avatar.add_child(body_mesh)
+		var head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.19
+		head_mesh.height = 0.38
+		head.mesh = head_mesh
+		head.position.y = 1.55
+		var skin := StandardMaterial3D.new()
+		skin.albedo_color = Color(0.72, 0.53, 0.39)
+		head.material_override = skin
+		_driver_avatar.add_child(head)
+		global_position += global_transform.basis.x * 2.0
+		velocity = Vector3.ZERO
+		speed = 0.0
+	else:
+		if global_position.distance_to(_parked_vehicle_transform.origin) > 4.5:
+			return
+		_on_foot = false
+		if _driver_avatar != null:
+			_driver_avatar.queue_free()
+			_driver_avatar = null
+		global_transform = _parked_vehicle_transform
+		velocity = Vector3.ZERO
+		speed = 0.0
+		if _visual_root != null:
+			_visual_root.visible = true
+
+func _update_on_foot(delta: float) -> void:
+	var move_x := Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+	var move_z := Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
+	var pads := Input.get_connected_joypads()
+	if not pads.is_empty():
+		var device := pads[0]
+		var left_x := Input.get_joy_axis(device, JOY_AXIS_LEFT_X)
+		var left_y := Input.get_joy_axis(device, JOY_AXIS_LEFT_Y)
+		if absf(left_x) > 0.16:
+			move_x = left_x
+		if absf(left_y) > 0.16:
+			move_z = -left_y
+	var input_dir := Vector3(move_x, 0.0, -move_z).limit_length()
+	var camera_basis := Basis(Vector3.UP, camera_yaw)
+	var direction := camera_basis * input_dir
+	velocity.x = direction.x * 5.0
+	velocity.z = direction.z * 5.0
+	if not is_on_floor():
+		velocity.y -= 22.0 * delta
+	else:
+		velocity.y = -0.5
+	move_and_slide()
+	if _driver_avatar != null and direction.length() > 0.1:
+		_driver_avatar.rotation.y = atan2(direction.x, direction.z)
+	_update_camera(delta)
+
 func _setup_gamepad_controls() -> void:
 	# Mapeamento padrão para controles USB compatíveis com o layout PlayStation.
 	var actions := ["accelerate", "brake", "steer_left", "steer_right", "handbrake", "shift_up", "shift_down", "horn", _camera_toggle_joy_action]
 	for action in actions:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
-	_add_joy_button("accelerate", 0) # X / Cross
-	_add_joy_button("handbrake", 1) # Círculo: freio de mão / drift
+	if not InputMap.has_action("enter_exit_vehicle"):
+		InputMap.add_action("enter_exit_vehicle")
+	_add_joy_button("enter_exit_vehicle", 0) # X: sair/entrar no carro
+	_add_key("enter_exit_vehicle", KEY_X) # PC: X também sai/entra
 	_add_joy_button(_camera_toggle_joy_action, 2) # Quadrado alterna a câmera
-	_add_joy_button("steer_left", 13) # Direcional esquerdo
-	_add_joy_button("steer_right", 14) # Direcional direito
 	_add_joy_axis("steer_left", 0, -1.0)
 	_add_joy_axis("steer_right", 0, 1.0)
 	_add_joy_axis("brake", 4, 1.0) # L2: freio e ré no automático
@@ -583,6 +665,12 @@ func _build_camera() -> void:
 
 func _update_camera(delta: float) -> void:
 	if camera == null:
+		return
+	if _on_foot:
+		var foot_target := global_position + Vector3(0, 1.15, 0)
+		var foot_offset := Basis(Vector3.UP, camera_yaw) * Vector3(0, 2.2, 4.0)
+		camera.global_position = camera.global_position.lerp(foot_target + foot_offset, clampf(delta * 6.0, 0.0, 1.0))
+		camera.look_at(foot_target, Vector3.UP)
 		return
 	var speed_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
 	camera.fov = lerpf(camera.fov, 78.0 + speed_factor * 2.0, clampf(delta * 2.0, 0.0, 1.0))
