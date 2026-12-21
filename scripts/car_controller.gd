@@ -553,8 +553,12 @@ func _toggle_vehicle_mode() -> void:
 			_visual_root.visible = true
 
 func _update_on_foot(delta: float) -> void:
-	var move_x := float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))
-	var move_z := float(Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_S))
+	var move_x := Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+	var move_z := Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
+	if absf(move_x) < 0.12:
+		move_x = float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))
+	if absf(move_z) < 0.12:
+		move_z = float(Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_S))
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
 		var device := pads[0]
