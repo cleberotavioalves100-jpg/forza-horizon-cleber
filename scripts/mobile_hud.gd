@@ -90,7 +90,7 @@ var _saved_camera_position: Vector3
 var _garage_original_car: int = 0
 var _garage_selected_car: int = 0
 var _garage_owned: Array[bool] = []
-var _garage_prices: Array[int] = [0, 18000, 26000, 34000, 42000, 52000, 61000, 88000, 47000, 76000, 145000, 168000]
+var _garage_prices: Array[int] = [0,85000,110000,145000,175000,210000,245000,290000,320000,355000,420000,465000,510000,560000,610000,670000,730000,790000,850000,920000,990000,1080000,1180000,1280000,1400000,1530000,1670000,1820000,1980000,2200000]
 var _garage_info_label: Label
 var _garage_action_button: Button
 var _garage_config := ConfigFile.new()
@@ -773,8 +773,8 @@ func _build_garage() -> void:
 	grid.columns = 3
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(grid)
-	var car_names: Array[String] = ["Esportivo vermelho", "SUV azul", "Esportivo amarelo", "Rally verde", "Off-road roxo", "Cupê branco", "4x4 grafite", "Supercar azul", "Picape laranja", "Esportivo rosa", "Supra MK4 Twin Turbo", "Charger V8 Blower"]
-	for i in range(12):
+	var car_names: Array[String] = ["Subaru Impreza WRX STI 2005", "Jeep Trailcat 2016", "Mazda MX-5 Miata 2016", "Mitsubishi Lancer Evolution IX 2006", "Ford F-150 Raptor 2017", "BMW M3 2008", "Jeep Wrangler Rubicon 2012", "Audi R8 V10 plus 2016", "Ford Ranger Raptor 2019", "Nissan 370Z 2010", "Toyota Supra RZ 1998", "Dodge Charger SRT Hellcat 2015", "Nissan Skyline GT-R V-Spec II 2002", "Lamborghini Huracán LP 610-4 2014", "Ferrari 488 GTB 2015", "Mercedes-AMG G 63 2017", "Land Rover Defender 90 1997", "McLaren 720S 2018", "Ford Bronco 2021", "Chevrolet Colorado ZR2 2017", "Toyota Land Cruiser 2016", "RAM 2500 Power Wagon 2014", "Porsche 911 GT3 RS 2019", "Bugatti Chiron 2018", "Chevrolet Camaro ZL1 2017", "Koenigsegg Agera RS 2017", "Pagani Huayra BC 2016", "McLaren P1 2013", "Aston Martin Vulcan 2016", "Ferrari LaFerrari 2013"]
+	for i in range(30):
 		var pick := Button.new()
 		pick.name = "GarageCar_%d" % i
 		pick.text = "%02d\n%s\n%s" % [i + 1, car_names[i], "ADQUIRIDO" if _garage_owned[i] else "US$ %d" % _garage_prices[i]]
@@ -810,14 +810,14 @@ func _build_garage() -> void:
 
 func _load_garage_ownership() -> void:
 	_garage_owned.clear()
-	for i in range(12):
+	for i in range(30):
 		_garage_owned.append(i == 0)
 	if _garage_config.load("user://garage.cfg") == OK:
-		for i in range(12):
+		for i in range(30):
 			_garage_owned[i] = bool(_garage_config.get_value("garage", "car_%d" % i, i == 0))
 
 func _save_garage_ownership() -> void:
-	for i in range(12):
+	for i in range(30):
 		_garage_config.set_value("garage", "car_%d" % i, _garage_owned[i])
 	_garage_config.save("user://garage.cfg")
 
@@ -837,21 +837,21 @@ func _refresh_garage_preview() -> void:
 	_garage_preview_root.add_child(preview_model)
 
 func _preview_garage_car(style_index: int) -> void:
-	_garage_selected_car = clampi(style_index, 0, 11)
+	_garage_selected_car = clampi(style_index, 0, 29)
 	if car != null and car.has_method("set_car_style"):
 		car.call("set_car_style", _garage_selected_car)
 	_refresh_garage_preview()
-	var car_names: Array[String] = ["Esportivo vermelho", "SUV azul", "Esportivo amarelo", "Rally verde", "Off-road roxo", "Cupê branco", "4x4 grafite", "Supercar azul", "Picape laranja", "Esportivo rosa", "Supra MK4 Twin Turbo", "Charger V8 Blower"]
+	var car_names: Array[String] = ["Subaru Impreza WRX STI 2005", "Jeep Trailcat 2016", "Mazda MX-5 Miata 2016", "Mitsubishi Lancer Evolution IX 2006", "Ford F-150 Raptor 2017", "BMW M3 2008", "Jeep Wrangler Rubicon 2012", "Audi R8 V10 plus 2016", "Ford Ranger Raptor 2019", "Nissan 370Z 2010", "Toyota Supra RZ 1998", "Dodge Charger SRT Hellcat 2015", "Nissan Skyline GT-R V-Spec II 2002", "Lamborghini Huracán LP 610-4 2014", "Ferrari 488 GTB 2015", "Mercedes-AMG G 63 2017", "Land Rover Defender 90 1997", "McLaren 720S 2018", "Ford Bronco 2021", "Chevrolet Colorado ZR2 2017", "Toyota Land Cruiser 2016", "RAM 2500 Power Wagon 2014", "Porsche 911 GT3 RS 2019", "Bugatti Chiron 2018", "Chevrolet Camaro ZL1 2017", "Koenigsegg Agera RS 2017", "Pagani Huayra BC 2016", "McLaren P1 2013", "Aston Martin Vulcan 2016", "Ferrari LaFerrari 2013"]
 	var owned := _garage_owned[_garage_selected_car]
-	var horsepower: Array[int] = [220, 310, 185, 265, 340, 290, 360, 520, 280, 430, 620, 540]
-	var zero_to_100: Array[float] = [5.8, 6.4, 7.9, 6.2, 5.5, 5.9, 6.8, 3.8, 7.2, 4.5, 3.6, 4.1]
+	var horsepower: Array[int] = [300,500,155,286,450,414,285,610,210,332,320,707,280,602,660,563,182,710,310,308,381,410,520,1479,650,1160,745,903,820,950]
+	var zero_to_100: Array[float] = [5.0,4.5,7.3,5.7,5.5,4.8,8.0,3.2,7.0,5.2,4.6,3.7,4.9,3.2,3.0,5.4,10.0,2.9,6.0,5.8,6.7,6.5,3.2,2.4,3.7,2.8,3.0,2.8,2.9,2.6]
 	var zero_to_60: Array[float] = []
 	for seconds in zero_to_100:
 		zero_to_60.append(snappedf(seconds * 0.94, 0.1))
-	var max_speed_values: Array[int] = [240, 207, 124, 190, 167, 219, 150, 254, 138, 227, 256, 248]
+	var max_speed_values: Array[int] = [255,180,190,250,170,250,160,330,190,250,285,320,300,325,330,220,160,340,200,210,210,180,310,420,320,440,380,350,360,350]
 	_garage_info_label.text = "%s\n%d cv  •  0–100 km/h: %.1f s  •  0–60 mph: %.1f s\nVelocidade máxima estimada: %d km/h\n%s" % [car_names[_garage_selected_car], horsepower[_garage_selected_car], zero_to_100[_garage_selected_car], zero_to_60[_garage_selected_car], max_speed_values[_garage_selected_car], "JÁ É SEU" if owned else "PREÇO: US$ %d" % _garage_prices[_garage_selected_car]]
 	_garage_action_button.text = "USAR ESTE CARRO" if owned else "COMPRAR POR US$ %d" % _garage_prices[_garage_selected_car]
-	for i in range(12):
+	for i in range(30):
 		var card := garage_panel.find_child("GarageCar_%d" % i, true, false) as Button
 		if card != null:
 			card.modulate = Color(0.68, 0.88, 1.0) if i == _garage_selected_car else Color.WHITE
