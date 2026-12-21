@@ -68,6 +68,7 @@ var world_option: OptionButton
 var npc_option: OptionButton
 var camera_option: OptionButton
 var speed_unit_option: OptionButton
+var language_option: OptionButton
 var use_mph: bool = false
 var _menu_open: bool = false
 var garage_panel: PanelContainer
@@ -236,13 +237,13 @@ func _build_menu() -> void:
 	var layout := VBoxContainer.new()
 	menu_panel.add_child(layout)
 	var title := Label.new()
-	title.text = "PAUSADO"
+	title.text = Localization.get_text("paused")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 22)
 	layout.add_child(title)
-	_add_menu_button(layout, "VOLTAR À PARTIDA", _resume_game)
-	_add_menu_button(layout, "CONFIGURAÇÕES", _open_settings)
-	_add_menu_button(layout, "SAIR DO JOGO", _quit_game)
+	_add_menu_button(layout, Localization.get_text("resume"), _resume_game)
+	_add_menu_button(layout, Localization.get_text("settings"), _open_settings)
+	_add_menu_button(layout, Localization.get_text("quit"), _quit_game)
 
 func _build_settings() -> void:
 	settings_panel = PanelContainer.new()
@@ -253,10 +254,17 @@ func _build_settings() -> void:
 	var layout := VBoxContainer.new()
 	settings_panel.add_child(layout)
 	var title := Label.new()
-	title.text = "CONFIGURAÇÕES"
+	title.text = Localization.get_text("settings")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 20)
 	layout.add_child(title)
+
+	language_option = OptionButton.new()
+	language_option.add_item("Português (Brasil)", 0)
+	language_option.add_item("English", 1)
+	language_option.select(1 if Localization.language == "en" else 0)
+	layout.add_child(_make_label("Idioma / Language"))
+	layout.add_child(language_option)
 
 	layout.add_child(_make_label("Qualidade gráfica"))
 	graphics_option = OptionButton.new()
@@ -440,6 +448,7 @@ func _back_to_menu() -> void:
 
 func _apply_settings() -> void:
 	use_mph = speed_unit_option.get_selected_id() == 1
+	Localization.set_language("en" if language_option.get_selected_id() == 1 else "pt_BR")
 	var main_scene := get_tree().current_scene
 	if main_scene != null and main_scene.has_method("apply_settings"):
 		main_scene.call("apply_settings", graphics_option.get_selected_id(), world_option.get_selected_id(), npc_option.get_selected_id(), camera_option.get_selected_id(), optimization_option.get_selected_id())
