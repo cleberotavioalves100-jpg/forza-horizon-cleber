@@ -832,6 +832,8 @@ func _add_menu_button(parent: VBoxContainer, caption: String, callback: Callable
 	button.pressed.connect(callback)
 	parent.add_child(button)
 
+
+func _toggle_menu() -> void:
 	if _title_screen:
 		return
 	_menu_open = not _menu_open
