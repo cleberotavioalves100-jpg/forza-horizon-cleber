@@ -3,7 +3,7 @@ extends Node3D
 var player: CharacterBody3D
 var current_mission: int = 0
 var mission_areas: Array[Area3D] = []
-var mission_names: Array[String] = ["Ponto de encontro", "Desafio da vila", "Retorno ao festival"]
+var mission_keys: Array[String] = ["mission_meet", "mission_village", "mission_festival"]
 var mission_label: Label
 var route_root: Node3D
 var route_material: StandardMaterial3D
@@ -12,6 +12,9 @@ var route_timer: float = 0.0
 func _ready() -> void:
 	_build_missions()
 	_build_hud()
+	if not Localization.language_changed.is_connected(_update_hud):
+		Localization.language_changed.connect(_update_hud)
+	_show_mission_intro()
 	route_root = Node3D.new()
 	route_root.name = "GroundRoute"
 	add_child(route_root)
@@ -120,12 +123,56 @@ func _on_checkpoint_entered(body: Node3D, mission_index: int) -> void:
 		return
 	mission_areas[mission_index].queue_free()
 	current_mission += 1
+	_show_mission_intro(current_mission >= mission_keys.size())
 	_update_hud()
 
 func _update_hud() -> void:
 	if mission_label == null:
 		return
-	if current_mission >= mission_names.size():
-		mission_label.text = "EVENTOS CONCLUÍDOS! VOLTE AO FESTIVAL."
+	if current_mission >= mission_keys.size():
+		mission_label.text = Localization.get_text("missions_complete")
 	else:
-		mission_label.text = "EVENTO %d/%d  •  %s" % [current_mission + 1, mission_names.size(), mission_names[current_mission]]
+		mission_label.text = Localization.get_text("event") % [current_mission + 1, mission_keys.size(), Localization.get_text(mission_keys[current_mission])]
+
+func _show_mission_intro(completed: bool = false) -> void:
+	var layer := get_node_or_null("MissionHUD") as CanvasLayer
+	if layer == null:
+		return
+	var card := layer.get_node_or_null("MissionIntro") as PanelContainer
+	if card == null:
+		card = PanelContainer.new()
+		card.name = "MissionIntro"
+		card.anchor_left = 0.5
+		card.anchor_right = 0.5
+		card.anchor_top = 0.20
+		card.anchor_bottom = 0.20
+		card.offset_left = -230
+		card.offset_right = 230
+		card.offset_top = 0
+		card.offset_bottom = 112
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.015, 0.045, 0.075, 0.94)
+		style.border_color = Color(0.12, 0.62, 0.92, 1.0)
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(12)
+		card.add_theme_stylebox_override("panel", style)
+		layer.add_child(card)
+	var text_label := card.get_node_or_null("MissionText") as Label
+	if text_label == null:
+		text_label = Label.new()
+		text_label.name = "MissionText"
+		text_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		text_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text_label.add_theme_font_size_override("font_size", 18)
+		card.add_child(text_label)
+	if completed:
+		text_label.text = Localization.get_text("missions_complete_intro")
+	else:
+		text_label.text = Localization.get_text("mission_intro") % [current_mission + 1, Localization.get_text(mission_keys[current_mission])]
+	card.visible = true
+	var timer := get_tree().create_timer(4.0)
+	timer.timeout.connect(func():
+		if is_instance_valid(card):
+			card.visible = false
+	)
