@@ -674,18 +674,7 @@ func _preview_garage_car(style_index: int) -> void:
 		if card != null:
 			card.modulate = Color(0.68, 0.88, 1.0) if i == _garage_selected_car else Color.WHITE
 
-func _buy_or_select_garage_car() -> void:
-	if _garage_selected_car < 0 or _garage_selected_car >= _garage_owned.size():
-		return
-	if not _garage_owned[_garage_selected_car]:
-		var price := _garage_prices[_garage_selected_car]
-		if not Localization.spend_money(price):
-			_garage_info_label.text = "DINHEIRO INSUFICIENTE — complete missões para ganhar mais."
-			return
-		_garage_owned[_garage_selected_car] = true
-		_save_garage_ownership()
-	_preview_garage_car(_garage_selected_car)
-
+func _open_garage() -> void:
 	if car == null or _garage_open:
 		return
 	_saved_car_position = car.global_position
@@ -710,6 +699,18 @@ func _buy_or_select_garage_car() -> void:
 	_garage_open = true
 	get_tree().paused = true
 	_update_car_label()
+
+func _buy_or_select_garage_car() -> void:
+	if _garage_selected_car < 0 or _garage_selected_car >= _garage_owned.size():
+		return
+	if not _garage_owned[_garage_selected_car]:
+		var price := _garage_prices[_garage_selected_car]
+		if not Localization.spend_money(price):
+			_garage_info_label.text = "DINHEIRO INSUFICIENTE — complete missões para ganhar mais."
+			return
+		_garage_owned[_garage_selected_car] = true
+		_save_garage_ownership()
+	_preview_garage_car(_garage_selected_car)
 
 func _select_garage_car(style_index: int) -> void:
 	_select_car(style_index)
