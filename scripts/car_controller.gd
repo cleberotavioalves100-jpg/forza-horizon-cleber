@@ -771,7 +771,7 @@ func _build_engine_audio() -> void:
 	generator.mix_rate = 22050.0
 	generator.buffer_length = 0.18
 	_engine_player.stream = generator
-	_engine_player.volume_db = -2.5
+	_engine_player.volume_db = 1.5
 	add_child(_engine_player)
 	_engine_player.play()
 	_engine_playback = _engine_player.get_stream_playback() as AudioStreamGeneratorPlayback
@@ -784,7 +784,7 @@ func _build_horn_audio() -> void:
 	generator.mix_rate = 22050.0
 	generator.buffer_length = 0.12
 	_horn_player.stream = generator
-	_horn_player.volume_db = -3.0
+	_horn_player.volume_db = 0.5
 	add_child(_horn_player)
 	_horn_player.play()
 	_horn_playback = _horn_player.get_stream_playback() as AudioStreamGeneratorPlayback
