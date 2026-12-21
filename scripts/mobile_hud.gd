@@ -105,6 +105,7 @@ var _controls_edit_mode: bool = false
 var _dragging_control: Control
 var _control_layout_config := ConfigFile.new()
 var _control_layout_path: String = "user://mobile_controls.cfg"
+var _garage_preview_root: Node3D
 
 
 func _ready() -> void:
@@ -134,6 +135,8 @@ func _process(delta: float) -> void:
 		var title_label := title_panel.find_child("HorizonTitle", true, false) as Label
 		if title_label != null:
 			title_label.scale = Vector2.ONE * (1.0 + sin(_title_pulse_time * 1.5) * 0.012)
+	if _garage_open and _garage_preview_root != null:
+		_garage_preview_root.rotate_y(delta * 0.42)
 	_fps_update_timer += delta
 	if _fps_update_timer >= 0.25 and fps_label != null:
 		_fps_update_timer = 0.0
@@ -635,6 +638,34 @@ func _build_garage() -> void:
 	hint.text = "Cartões de carros • selecione para ver o modelo 3D"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(hint)
+	var preview_container := SubViewportContainer.new()
+	preview_container.name = "Garage3DPreview"
+	preview_container.custom_minimum_size = Vector2(0, 176)
+	preview_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preview_container.stretch = true
+	var preview_viewport := SubViewport.new()
+	preview_viewport.size = Vector2i(720, 300)
+	preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	preview_container.add_child(preview_viewport)
+	var preview_world := Node3D.new()
+	preview_viewport.add_child(preview_world)
+	var preview_camera := Camera3D.new()
+	preview_camera.position = Vector3(0, 2.7, 6.8)
+	preview_camera.look_at(Vector3(0, 0.7, 0), Vector3.UP)
+	preview_camera.current = true
+	preview_world.add_child(preview_camera)
+	var preview_light := DirectionalLight3D.new()
+	preview_light.rotation_degrees = Vector3(-35, -25, 0)
+	preview_light.light_energy = 1.5
+	preview_world.add_child(preview_light)
+	var preview_fill := DirectionalLight3D.new()
+	preview_fill.rotation_degrees = Vector3(-15, 145, 0)
+	preview_fill.light_energy = 0.7
+	preview_world.add_child(preview_fill)
+	_garage_preview_root = Node3D.new()
+	_garage_preview_root.name = "GaragePreviewCar"
+	preview_world.add_child(_garage_preview_root)
+	layout.add_child(preview_container)
 	_garage_info_label = Label.new()
 	_garage_info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(_garage_info_label)
@@ -694,10 +725,26 @@ func _save_garage_ownership() -> void:
 		_garage_config.set_value("garage", "car_%d" % i, _garage_owned[i])
 	_garage_config.save("user://garage.cfg")
 
+func _refresh_garage_preview() -> void:
+	if _garage_preview_root == null or car == null:
+		return
+	for child in _garage_preview_root.get_children():
+		child.queue_free()
+	var source_visuals := car.get("_visual_root") as Node3D
+	if source_visuals == null:
+		return
+	var preview_model := source_visuals.duplicate() as Node3D
+	if preview_model == null:
+		return
+	preview_model.position = Vector3.ZERO
+	preview_model.rotation = Vector3.ZERO
+	_garage_preview_root.add_child(preview_model)
+
 func _preview_garage_car(style_index: int) -> void:
 	_garage_selected_car = clampi(style_index, 0, 11)
 	if car != null and car.has_method("set_car_style"):
 		car.call("set_car_style", _garage_selected_car)
+	_refresh_garage_preview()
 	var car_names: Array[String] = ["Esportivo vermelho", "SUV azul", "Esportivo amarelo", "Rally verde", "Off-road roxo", "Cupê branco", "4x4 grafite", "Supercar azul", "Picape laranja", "Esportivo rosa", "Supra MK4 Twin Turbo", "Charger V8 Blower"]
 	var owned := _garage_owned[_garage_selected_car]
 	_garage_info_label.text = "%s • %s" % [car_names[_garage_selected_car], "JÁ É SEU" if owned else "PREÇO: US$ %d" % _garage_prices[_garage_selected_car]]
