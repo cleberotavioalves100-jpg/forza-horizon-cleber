@@ -133,10 +133,10 @@ func _process(delta: float) -> void:
 	_update_camera_input(delta)
 
 func set_car_style(style_index: int) -> void:
-	selected_car = clampi(style_index, 0, 11)
-	var top_speeds: Array[float] = [66.7, 57.6, 34.4, 52.8, 46.4, 60.8, 41.6, 70.4, 38.4, 63.2, 71.2, 68.8]
-	var accelerations: Array[float] = [28.0, 23.2, 17.6, 21.6, 19.2, 24.8, 18.4, 30.4, 16.0, 26.4, 31.2, 27.2]
-	var steering_values: Array[float] = [1.75, 1.65, 1.95, 1.58, 1.72, 1.82, 1.48, 1.90, 1.62, 1.78, 1.88, 1.48]
+	selected_car = clampi(style_index, 0, 29)
+	var top_speeds: Array[float] = [66.7,57.6,34.4,52.8,46.4,60.8,41.6,70.4,38.4,63.2,71.2,68.8,69.5,72.0,74.0,63.0,58.0,76.0,67.0,62.0,55.0,52.0,64.0,70.0,73.0,78.0,80.0,82.0,75.0,84.0]
+	var accelerations: Array[float] = [28.0,23.2,17.6,21.6,19.2,24.8,18.4,30.4,16.0,26.4,31.2,27.2,29.0,32.0,34.0,24.0,22.0,35.0,27.0,25.0,21.0,19.0,26.0,31.0,33.0,37.0,39.0,40.0,34.0,42.0]
+	var steering_values: Array[float] = [1.75,1.65,1.95,1.58,1.72,1.82,1.48,1.90,1.62,1.78,1.88,1.48,1.82,1.86,1.92,1.58,1.64,1.95,1.72,1.68,1.52,1.48,1.66,1.84,1.90,1.94,1.96,1.92,1.88,1.98]
 	max_speed = top_speeds[selected_car]
 	acceleration = accelerations[selected_car]
 	steering_speed = steering_values[selected_car]
@@ -167,7 +167,11 @@ func _build_car_visuals() -> void:
 		Color(0.82, 0.12, 0.08), Color(0.10, 0.36, 0.78), Color(0.92, 0.62, 0.08),
 		Color(0.12, 0.58, 0.34), Color(0.62, 0.16, 0.72), Color(0.88, 0.88, 0.90),
 		Color(0.12, 0.14, 0.18), Color(0.04, 0.62, 0.72), Color(0.72, 0.32, 0.10),
-		Color(0.78, 0.08, 0.28), Color(1.0, 0.24, 0.025), Color(0.035, 0.035, 0.04)
+		Color(0.78, 0.08, 0.28), Color(1.0, 0.24, 0.025), Color(0.035, 0.035, 0.04),
+		Color(0.08,0.16,0.42), Color(0.68,0.08,0.06), Color(0.12,0.12,0.14), Color(0.82,0.82,0.78),
+		Color(0.06,0.28,0.18), Color(0.32,0.36,0.42), Color(0.72,0.12,0.08), Color(0.05,0.06,0.08),
+		Color(0.92,0.76,0.12), Color(0.16,0.34,0.52), Color(0.58,0.58,0.62), Color(0.42,0.08,0.12),
+		Color(0.10,0.10,0.12), Color(0.78,0.78,0.80), Color(0.12,0.32,0.22), Color(0.52,0.18,0.06)
 	]
 	var body_color: Color = body_colors[selected_car]
 	var wheel_radius: float = 0.42
@@ -184,10 +188,14 @@ func _build_car_visuals() -> void:
 			body_size = Vector3(1.92, 0.54, 4.05)
 			cabin_size = Vector3(1.38, 0.60, 1.62)
 			wheel_radius = 0.44
-		4, 6, 8:
+		4, 6, 8, 15, 16, 18, 19, 20, 21, 22:
 			body_size = Vector3(2.05, 0.72, 3.95)
 			cabin_size = Vector3(1.55, 0.74, 1.88)
 			wheel_radius = 0.50
+		13, 14, 17, 23, 24, 25, 26, 27, 28, 29:
+			body_size = Vector3(1.96, 0.54, 4.12)
+			cabin_size = Vector3(1.43, 0.62, 1.72)
+			wheel_radius = 0.43
 		10:
 			body_size = Vector3(1.98, 0.58, 4.10)
 			cabin_size = Vector3(1.45, 0.66, 1.78)
@@ -380,7 +388,7 @@ func _build_steering_wheel() -> void:
 
 
 func _add_realism_details() -> void:
-	# Detalhes leves e compartilhados pelos 12 carros, sem alterar a pintura.
+	# Detalhes leves e compartilhados pelos 30 carros, sem alterar a pintura.
 	var dark_trim := Color(0.025, 0.03, 0.035)
 	var dark_trim_material := StandardMaterial3D.new()
 	dark_trim_material.albedo_color = dark_trim
