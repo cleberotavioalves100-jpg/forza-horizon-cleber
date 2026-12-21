@@ -35,19 +35,29 @@ func _update_route() -> void:
 		return
 	var destination: Vector3 = mission_areas[current_mission].global_position
 	var start_position := player.global_position
-	var target := Vector3(destination.x, 0.14, destination.z)
-	var origin := Vector3(start_position.x, 0.14, start_position.z)
-	var direction := target - origin
-	if direction.length() < 1.0:
-		return
+	var origin := Vector3(start_position.x, 0.18, start_position.z)
+	var target := Vector3(destination.x, 0.18, destination.z)
+	var points: Array[Vector3] = [origin]
+	# Depois do primeiro evento, a rota acompanha a avenida horizontal até a entrada correta.
+	if current_mission >= 1:
+		points.append(Vector3(start_position.x, 0.18, -205.0))
+	points.append(target)
 	var route_mesh := ImmediateMesh.new()
-	route_mesh.surface_begin(Mesh.PRIMITIVE_LINES, route_material)
-	var segments: int = mini(32, maxi(1, int(direction.length() / 6.0)))
-	for i in range(segments):
-		var a := origin.lerp(target, float(i) / float(segments))
-		var b := origin.lerp(target, float(i + 1) / float(segments))
-		route_mesh.surface_add_vertex(a)
-		route_mesh.surface_add_vertex(b)
+	route_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, route_material)
+	for i in range(points.size() - 1):
+		var a := points[i]
+		var b := points[i + 1]
+		var direction := b - a
+		if direction.length() < 0.5:
+			continue
+		direction = direction.normalized()
+		var side := Vector3(-direction.z, 0.0, direction.x) * 0.32
+		route_mesh.surface_add_vertex(a + side)
+		route_mesh.surface_add_vertex(a - side)
+		route_mesh.surface_add_vertex(b + side)
+		route_mesh.surface_add_vertex(a - side)
+		route_mesh.surface_add_vertex(b - side)
+		route_mesh.surface_add_vertex(b + side)
 	route_mesh.surface_end()
 	var route_visual := route_root.get_node_or_null("RouteLine") as MeshInstance3D
 	if route_visual == null:
