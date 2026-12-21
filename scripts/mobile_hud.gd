@@ -441,7 +441,7 @@ func _toggle_full_map() -> void:
 		full_map_panel.add_child(layout)
 		var heading := Label.new()
 		heading.name = "MapHeading"
-		heading.text = "MAPA — ANALÓGICO ESQUERDO / X CONFIRMA"
+		heading.text = "MAPA — ANALÓGICO MOVE / X CONFIRMA / ↓ FECHA"
 		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		layout.add_child(heading)
 		full_map_display = MiniMapDisplay.new()
