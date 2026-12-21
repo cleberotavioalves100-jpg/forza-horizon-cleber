@@ -100,10 +100,13 @@ var title_panel: Control
 var _title_screen: bool = false
 var _return_to_title_after_garage: bool = false
 var _title_pulse_time: float = 0.0
+var _is_mobile_platform: bool = false
 
 
 func _ready() -> void:
 	_load_garage_ownership()
+	# Escolhe a interface pelo sistema operacional, não pela presença de tela touch.
+	_is_mobile_platform = OS.get_name() == "Android" or OS.get_name() == "iOS"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_hud()
@@ -260,6 +263,7 @@ func _build_hud() -> void:
 	respawn_button.add_theme_font_size_override("font_size", 12)
 	respawn_button.pressed.connect(_respawn_car)
 	add_child(respawn_button)
+	respawn_button.visible = _is_mobile_platform
 
 	transmission_hud_button = Button.new()
 	transmission_hud_button.name = "TransmissionHudButton"
@@ -270,8 +274,9 @@ func _build_hud() -> void:
 	transmission_hud_button.pressed.connect(_toggle_transmission)
 	add_child(transmission_hud_button)
 	_update_transmission_hud_button()
+	transmission_hud_button.visible = _is_mobile_platform
 
-	if DisplayServer.is_touchscreen_available():
+	if _is_mobile_platform:
 		# Direção em dois botões circulares, inspirados em controles de jogos de direção.
 		_add_hold_button("◀", "steer_left", Vector2(16, -88), Vector2(66, 66), true)
 		_add_hold_button("▶", "steer_right", Vector2(92, -88), Vector2(66, 66), true)
