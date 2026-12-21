@@ -122,6 +122,7 @@ func _on_checkpoint_entered(body: Node3D, mission_index: int) -> void:
 	if body != player or mission_index != current_mission:
 		return
 	mission_areas[mission_index].queue_free()
+	Localization.add_money(500)
 	current_mission += 1
 	_show_mission_intro(current_mission >= mission_keys.size())
 	_update_hud()
