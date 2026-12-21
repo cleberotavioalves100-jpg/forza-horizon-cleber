@@ -251,6 +251,8 @@ func _build_hud() -> void:
 	menu_button.tooltip_text = "Menu (Start)"
 	menu_button.pressed.connect(_toggle_menu)
 	add_child(menu_button)
+	if _is_mobile_platform:
+		_register_movable_control(menu_button, "menu")
 
 	var garage_button := Button.new()
 	garage_button.name = "GarageCircleButton"
@@ -261,6 +263,8 @@ func _build_hud() -> void:
 	garage_button.tooltip_text = "Garagem"
 	garage_button.pressed.connect(_open_garage)
 	add_child(garage_button)
+	if _is_mobile_platform:
+		_register_movable_control(garage_button, "garage")
 
 	var respawn_button := Button.new()
 	respawn_button.text = "REPOSICIONAR"
@@ -271,6 +275,8 @@ func _build_hud() -> void:
 	respawn_button.pressed.connect(_respawn_car)
 	add_child(respawn_button)
 	respawn_button.visible = _is_mobile_platform
+	if _is_mobile_platform:
+		_register_movable_control(respawn_button, "respawn")
 
 	transmission_hud_button = Button.new()
 	transmission_hud_button.name = "TransmissionHudButton"
@@ -282,6 +288,8 @@ func _build_hud() -> void:
 	add_child(transmission_hud_button)
 	_update_transmission_hud_button()
 	transmission_hud_button.visible = _is_mobile_platform
+	if _is_mobile_platform:
+		_register_movable_control(transmission_hud_button, "transmission")
 
 	if _is_mobile_platform:
 		# Direção e entrar/sair no lado esquerdo; pedais e câmbio à direita.
@@ -332,6 +340,8 @@ func _build_hud() -> void:
 		var edit_controls_button := Button.new()
 		edit_controls_button.name = "EditControlsButton"
 		edit_controls_button.text = "MOVER BOTÕES"
+		edit_controls_button.anchor_left = 1.0
+		edit_controls_button.anchor_right = 1.0
 		edit_controls_button.position = Vector2(-160, 70)
 		edit_controls_button.size = Vector2(144, 40)
 		_style_circle_button(edit_controls_button)
