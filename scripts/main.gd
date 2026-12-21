@@ -149,7 +149,7 @@ func _build_world() -> void:
 	_add_road_edge_details()
 
 	# Trees stay beside the road; no trees are placed in the middle of the route.
-	var tree_step: int = [36, 60, 96][optimization_mode]
+	var tree_step: int = [48, 72, 112][optimization_mode]
 	for z in range(-240, 241, tree_step):
 		_add_tree(-25.0, float(z))
 		_add_tree(25.0, float(z))
@@ -503,7 +503,7 @@ func _add_field_vegetation(extent: float) -> void:
 	var grass_multi := MultiMesh.new()
 	grass_multi.transform_format = MultiMesh.TRANSFORM_3D
 	grass_multi.mesh = grass_mesh
-	var grass_limit: int = [1000, 450, 160][optimization_mode]
+	var grass_limit: int = [700, 320, 120][optimization_mode]
 	grass_multi.instance_count = grass_limit
 	var grass_node := MultiMeshInstance3D.new()
 	grass_node.name = "GrassDetails"
