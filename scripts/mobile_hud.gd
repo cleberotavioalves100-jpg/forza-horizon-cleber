@@ -500,7 +500,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if not (event is InputEventJoypadButton) or not event.pressed:
 		return
-	var button_index := event.button_index
+	var button_index: int = (event as InputEventJoypadButton).button_index
 	if button_index == 11:
 		_move_ui_focus(-1)
 		get_viewport().set_input_as_handled()
