@@ -22,21 +22,28 @@ func _ready() -> void:
 	_setup_input()
 	if not Localization.language_changed.is_connected(_refresh_npc_dialogues):
 		Localization.language_changed.connect(_refresh_npc_dialogues)
-	_build_world()
+
+	# Create the player camera and HUD before generating the world. If a
+	# world-generation step fails on a device, the title menu remains visible
+	# instead of leaving the player on an empty clear-color screen.
 	var car = CarController.new()
 	car.name = "PlayerCar"
 	add_child(car)
 	car.position = Vector3(0, 1.1, 30)
+
 	var hud = CanvasLayer.new()
 	hud.name = "MobileHUD"
 	add_child(hud)
 	var mobile_hud = MobileHud.new()
 	hud.add_child(mobile_hud)
 	mobile_hud.set_car(car)
+
 	var missions = MissionManager.new()
 	missions.name = "MissionManager"
 	add_child(missions)
 	missions.set_player(car)
+
+	_build_world()
 
 func _setup_input() -> void:
 	_add_key_action("accelerate", [KEY_W, KEY_UP])
