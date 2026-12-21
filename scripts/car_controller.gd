@@ -488,14 +488,14 @@ func _update_camera(delta: float) -> void:
 	if camera == null:
 		return
 	var speed_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
-	camera.fov = lerpf(camera.fov, 78.0 + speed_factor * 7.0, clampf(delta * 2.0, 0.0, 1.0))
+	camera.fov = lerpf(camera.fov, 78.0 + speed_factor * 4.0, clampf(delta * 2.0, 0.0, 1.0))
 	# A câmera fica independente do carro e acompanha a direção com suavidade.
-	var base_distance: float = [3.8, 6.6, 9.5][camera_distance_mode]
-	var camera_offset := Vector3(0, base_distance * 0.40 + speed_factor * 1.5, base_distance + speed_factor * 5.5)
+	var base_distance: float = [3.5, 4.8, 6.5][camera_distance_mode]
+	var camera_offset := Vector3(0, base_distance * 0.40 + speed_factor * 0.6, base_distance + speed_factor * 1.5)
 	var desired: Vector3 = global_position + global_transform.basis * camera_offset
 	var follow_amount: float = clampf(delta * 5.0, 0.0, 1.0)
 	camera.global_position = camera.global_position.lerp(desired, follow_amount)
-	var look_ahead: Vector3 = -global_transform.basis.z * (3.0 + speed_factor * 5.0)
+	var look_ahead: Vector3 = -global_transform.basis.z * (2.5 + speed_factor * 2.0)
 	var target: Vector3 = global_position + Vector3(0, 1.0, 0) + look_ahead
 	var desired_transform := camera.global_transform.looking_at(target, Vector3.UP)
 	camera.global_transform = camera.global_transform.interpolate_with(desired_transform, clampf(delta * 4.5, 0.0, 1.0))
