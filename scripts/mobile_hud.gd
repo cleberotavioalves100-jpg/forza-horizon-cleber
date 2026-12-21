@@ -101,6 +101,10 @@ var _title_screen: bool = false
 var _return_to_title_after_garage: bool = false
 var _title_pulse_time: float = 0.0
 var _is_mobile_platform: bool = false
+var _controls_edit_mode: bool = false
+var _dragging_control: Control
+var _control_layout_config := ConfigFile.new()
+var _control_layout_path: String = "user://mobile_controls.cfg"
 
 
 func _ready() -> void:
@@ -277,12 +281,14 @@ func _build_hud() -> void:
 	transmission_hud_button.visible = _is_mobile_platform
 
 	if _is_mobile_platform:
-		# Direção em dois botões circulares, inspirados em controles de jogos de direção.
-		_add_hold_button("◀", "steer_left", Vector2(16, -88), Vector2(66, 66), true)
-		_add_hold_button("▶", "steer_right", Vector2(92, -88), Vector2(66, 66), true)
-		_add_hold_button("FREIO", "brake", Vector2(-132, -82), Vector2(62, 58), false)
-		_add_hold_button("ACEL.", "accelerate", Vector2(-64, -82), Vector2(62, 58), false)
-		_add_hold_button("ENTRAR / SAIR", "enter_exit_vehicle", Vector2(-132, -148), Vector2(130, 48), false)
+		# Direção e entrar/sair no lado esquerdo; pedais e câmbio à direita.
+		var steer_left_button := _add_hold_button("◀", "steer_left", Vector2(16, -88), Vector2(66, 66), true)
+		var steer_right_button := _add_hold_button("▶", "steer_right", Vector2(92, -88), Vector2(66, 66), true)
+		var brake_button := _add_hold_button("FREIO", "brake", Vector2(-132, -82), Vector2(62, 58), false)
+		var accelerate_button := _add_hold_button("ACEL.", "accelerate", Vector2(-64, -82), Vector2(62, 58), false)
+		var enter_exit_button := _add_hold_button("ENTRAR / SAIR", "enter_exit_vehicle", Vector2(16, -158), Vector2(132, 48), true)
+		for item in [[steer_left_button, "steer_left"], [steer_right_button, "steer_right"], [brake_button, "brake"], [accelerate_button, "accelerate"], [enter_exit_button, "enter_exit"]]:
+			_register_movable_control(item[0], item[1])
 		var camera_reset_button := Button.new()
 		camera_reset_button.name = "ResetCameraButton"
 		camera_reset_button.text = "CAM"
@@ -293,6 +299,18 @@ func _build_hud() -> void:
 		camera_reset_button.tooltip_text = "Centralizar câmera"
 		camera_reset_button.pressed.connect(_reset_camera_position)
 		add_child(camera_reset_button)
+		_register_movable_control(camera_reset_button, "camera_reset")
+		var camera_view_button := Button.new()
+		camera_view_button.name = "CameraViewButton"
+		camera_view_button.text = "VISÃO"
+		camera_view_button.position = Vector2(-64, -204)
+		camera_view_button.size = Vector2(58, 44)
+		_style_circle_button(camera_view_button)
+		camera_view_button.add_theme_font_size_override("font_size", 11)
+		camera_view_button.tooltip_text = "Alternar câmera externa / interna"
+		camera_view_button.pressed.connect(_toggle_camera_view)
+		add_child(camera_view_button)
+		_register_movable_control(camera_view_button, "camera_view")
 		var camera_lock_button := Button.new()
 		camera_lock_button.name = "CameraLockButton"
 		camera_lock_button.text = "TRAVAR CAM"
@@ -303,6 +321,21 @@ func _build_hud() -> void:
 		camera_lock_button.tooltip_text = "Ativar ou liberar movimento manual da câmera"
 		camera_lock_button.pressed.connect(_toggle_camera_lock.bind(camera_lock_button))
 		add_child(camera_lock_button)
+		_register_movable_control(camera_lock_button, "camera_lock")
+		var gear_down_button := _add_hold_button("− MARCHA", "shift_down", Vector2(-132, -260), Vector2(88, 46), false)
+		var gear_up_button := _add_hold_button("+ MARCHA", "shift_up", Vector2(-36, -260), Vector2(88, 46), false)
+		_register_movable_control(gear_down_button, "gear_down")
+		_register_movable_control(gear_up_button, "gear_up")
+		var edit_controls_button := Button.new()
+		edit_controls_button.name = "EditControlsButton"
+		edit_controls_button.text = "MOVER BOTÕES"
+		edit_controls_button.position = Vector2(-160, 70)
+		edit_controls_button.size = Vector2(144, 40)
+		_style_circle_button(edit_controls_button)
+		edit_controls_button.add_theme_font_size_override("font_size", 11)
+		edit_controls_button.pressed.connect(_toggle_controls_edit_mode.bind(edit_controls_button))
+		add_child(edit_controls_button)
+		_register_movable_control(edit_controls_button, "edit_controls")
 
 func _on_minimap_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -924,7 +957,7 @@ func _style_circle_button(button: Button) -> void:
 	button.add_theme_stylebox_override("pressed", pressed)
 	button.add_theme_font_size_override("font_size", 23)
 
-func _add_hold_button(caption: String, action: String, offset: Vector2, dimensions: Vector2, left_side: bool) -> void:
+func _add_hold_button(caption: String, action: String, offset: Vector2, dimensions: Vector2, left_side: bool) -> Button:
 	var button := Button.new()
 	button.text = caption
 	button.custom_minimum_size = dimensions
@@ -951,6 +984,62 @@ func _add_hold_button(caption: String, action: String, offset: Vector2, dimensio
 	button.button_down.connect(_press_action.bind(action))
 	button.button_up.connect(_release_action.bind(action))
 	add_child(button)
+	return button
+
+func _register_movable_control(button: Control, control_id: String) -> void:
+	button.set_meta("control_layout_id", control_id)
+	button.gui_input.connect(_on_movable_control_input.bind(button))
+	if _control_layout_config.load(_control_layout_path) == OK:
+		var saved_offset: Vector2 = _control_layout_config.get_value("positions", control_id, Vector2.INF)
+		if saved_offset != Vector2.INF:
+			button.offset_left = saved_offset.x
+			button.offset_right = saved_offset.x + button.size.x
+			button.offset_top = saved_offset.y
+			button.offset_bottom = saved_offset.y + button.size.y
+
+func _toggle_controls_edit_mode(button: Button) -> void:
+	_controls_edit_mode = not _controls_edit_mode
+	button.text = "SALVAR POSIÇÕES" if _controls_edit_mode else "MOVER BOTÕES"
+	button.modulate = Color(1.0, 0.78, 0.25) if _controls_edit_mode else Color.WHITE
+
+func _on_movable_control_input(event: InputEvent, button: Control) -> void:
+	if not _controls_edit_mode:
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_dragging_control = button
+		else:
+			_save_movable_control_position(button)
+			_dragging_control = null
+	elif event is InputEventScreenDrag and _dragging_control == button:
+		_move_movable_control(button, event.relative)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_dragging_control = button
+		else:
+			_save_movable_control_position(button)
+			_dragging_control = null
+	elif event is InputEventMouseMotion and _dragging_control == button and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_move_movable_control(button, event.relative)
+	if _controls_edit_mode:
+		button.accept_event()
+
+func _move_movable_control(button: Control, delta: Vector2) -> void:
+	button.offset_left += delta.x
+	button.offset_right += delta.x
+	button.offset_top += delta.y
+	button.offset_bottom += delta.y
+
+func _save_movable_control_position(button: Control) -> void:
+	var control_id := str(button.get_meta("control_layout_id", ""))
+	if control_id.is_empty():
+		return
+	_control_layout_config.set_value("positions", control_id, Vector2(button.offset_left, button.offset_top))
+	_control_layout_config.save(_control_layout_path)
+
+func _toggle_camera_view() -> void:
+	if car != null:
+		car.set("camera_view_mode", (int(car.get("camera_view_mode")) + 1) % 2)
 
 func _reset_camera_position() -> void:
 	if car != null and car.has_method("reset_camera_position"):
