@@ -838,8 +838,12 @@ func _open_settings() -> void:
 
 func _back_to_menu() -> void:
 	settings_panel.visible = false
-	menu_panel.visible = true
-	_focus_first_control.call_deferred(menu_panel)
+	if _title_screen:
+		title_panel.visible = true
+		_focus_first_control.call_deferred(title_panel)
+	else:
+		menu_panel.visible = true
+		_focus_first_control.call_deferred(menu_panel)
 
 func _apply_settings() -> void:
 	use_mph = speed_unit_option.get_selected_id() == 1
