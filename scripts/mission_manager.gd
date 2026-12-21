@@ -10,8 +10,12 @@ var guidance_label: Label
 var route_root: Node3D
 var route_material: StandardMaterial3D
 var route_timer: float = 0.0
+var _progress_config := ConfigFile.new()
+var _progress_path: String = "user://mission_progress.cfg"
 
 func _ready() -> void:
+	if _progress_config.load(_progress_path) == OK:
+		current_mission = clampi(int(_progress_config.get_value("progress", "current_mission", 0)), 0, mission_keys.size())
 	_build_missions()
 	_build_hud()
 	if not Localization.language_changed.is_connected(_update_hud):
@@ -121,6 +125,10 @@ func _build_missions() -> void:
 		area.body_entered.connect(_on_checkpoint_entered.bind(i))
 		add_child(area)
 		mission_areas.append(area)
+		if i < current_mission:
+			area.visible = false
+			area.monitoring = false
+			area.monitorable = false
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -183,9 +191,13 @@ func _on_checkpoint_entered(body: Node3D, mission_index: int) -> void:
 	if body != player or mission_index != current_mission:
 		return
 	var reward: int = mission_rewards[mission_index]
-	mission_areas[mission_index].queue_free()
+	mission_areas[mission_index].visible = false
+	mission_areas[mission_index].monitoring = false
+	mission_areas[mission_index].monitorable = false
 	Localization.add_money(reward)
 	current_mission += 1
+	_progress_config.set_value("progress", "current_mission", current_mission)
+	_progress_config.save(_progress_path)
 	_show_mission_intro(current_mission >= mission_keys.size(), reward)
 	_update_hud()
 
