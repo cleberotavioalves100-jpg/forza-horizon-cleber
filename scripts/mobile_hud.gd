@@ -96,6 +96,10 @@ var _garage_action_button: Button
 var _garage_config := ConfigFile.new()
 var _map_open: bool = false
 var _map_cursor: Vector2 = Vector2.ZERO
+var title_panel: Control
+var _title_screen: bool = false
+var _return_to_title_after_garage: bool = false
+var _title_pulse_time: float = 0.0
 
 
 func _ready() -> void:
@@ -109,13 +113,20 @@ func _ready() -> void:
 	_build_menu()
 	_build_settings()
 	_build_garage()
+	_build_title_menu()
 
 func set_car(value: CharacterBody3D) -> void:
 	car = value
 	_update_car_label()
 	_update_transmission_hud_button()
 
+	# Title screen stays responsive while gameplay is paused.
 func _process(delta: float) -> void:
+	if _title_screen and title_panel != null:
+		_title_pulse_time += delta
+		var title_label := title_panel.find_child("HorizonTitle", true, false) as Label
+		if title_label != null:
+			title_label.scale = Vector2.ONE * (1.0 + sin(_title_pulse_time * 1.5) * 0.012)
 	_fps_update_timer += delta
 	if _fps_update_timer >= 0.25 and fps_label != null:
 		_fps_update_timer = 0.0
@@ -334,6 +345,113 @@ func _notification(what: int) -> void:
 			minimap.size = Vector2(map_width, map_width * 0.76)
 			minimap.position = Vector2(-map_width - 16.0, 18.0)
 
+
+func _build_title_menu() -> void:
+	title_panel = Control.new()
+	title_panel.name = "AnimatedTitleMenu"
+	title_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	title_panel.process_mode = Node.PROCESS_MODE_ALWAYS
+	var shade := ColorRect.new()
+	shade.color = Color(0.008, 0.025, 0.045, 0.91)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	title_panel.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	title_panel.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(330, 0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.015, 0.055, 0.085, 0.96)
+	style.border_color = Color(0.08, 0.62, 0.88, 0.95)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(18)
+	style.content_margin_left = 24
+	style.content_margin_right = 24
+	style.content_margin_top = 22
+	style.content_margin_bottom = 22
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 10)
+	panel.add_child(layout)
+	var eyebrow := Label.new()
+	eyebrow.text = "BEM-VINDO AO FESTIVAL"
+	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	eyebrow.add_theme_font_size_override("font_size", 12)
+	eyebrow.add_theme_color_override("font_color", Color(0.35, 0.78, 0.95))
+	layout.add_child(eyebrow)
+	var heading := Label.new()
+	heading.name = "HorizonTitle"
+	heading.text = "FORZA HORIZON\nCLEBER"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 30)
+	heading.add_theme_color_override("font_color", Color(0.96, 0.99, 1.0))
+	layout.add_child(heading)
+	var subtitle := Label.new()
+	subtitle.text = "ESCOLHA SEU PRÓXIMO DESTINO"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 10)
+	subtitle.add_theme_color_override("font_color", Color(0.55, 0.72, 0.82))
+	layout.add_child(subtitle)
+	var play := _make_title_button("JOGAR", _start_from_title)
+	layout.add_child(play)
+	layout.add_child(_make_title_button("CARROS  •  VER MODELOS", _view_cars_from_title))
+	layout.add_child(_make_title_button("COMPRAR CARROS", _buy_cars_from_title))
+	layout.add_child(_make_title_button("CONFIGURAÇÕES", _open_title_settings))
+	layout.add_child(_make_title_button("SAIR DO JOGO", _quit_game))
+	var hint := Label.new()
+	hint.text = "TOQUE / MOUSE  •  DIRECIONAL + X"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 10)
+	hint.add_theme_color_override("font_color", Color(0.48, 0.66, 0.75))
+	layout.add_child(hint)
+	add_child(title_panel)
+	title_panel.visible = true
+	_title_screen = true
+	_menu_open = true
+	get_tree().paused = true
+	_focus_first_control.call_deferred(title_panel)
+
+func _make_title_button(caption: String, callback: Callable) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(270, 43)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.focus_mode = Control.FOCUS_ALL
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.035, 0.13, 0.20, 0.96)
+	normal.border_color = Color(0.12, 0.42, 0.56, 0.9)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(9)
+	button.add_theme_stylebox_override("normal", normal)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.06, 0.30, 0.43, 1.0)
+	hover.border_color = Color(0.22, 0.82, 1.0, 1.0)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("focus", hover)
+	button.pressed.connect(callback)
+	return button
+
+func _start_from_title() -> void:
+	_title_screen = false
+	_menu_open = false
+	title_panel.visible = false
+	get_tree().paused = false
+
+func _view_cars_from_title() -> void:
+	_return_to_title_after_garage = true
+	_open_garage()
+
+func _buy_cars_from_title() -> void:
+	_return_to_title_after_garage = true
+	_open_garage()
+
+func _open_title_settings() -> void:
+	_title_screen = true
+	title_panel.visible = false
+	settings_panel.visible = true
+	_focus_first_control.call_deferred(settings_panel)
+
 func _build_menu() -> void:
 	menu_panel = PanelContainer.new()
 	menu_panel.position = Vector2(20, 126)
@@ -547,7 +665,6 @@ func _buy_or_select_garage_car() -> void:
 		_save_garage_ownership()
 	_preview_garage_car(_garage_selected_car)
 
-func _open_garage() -> void:
 	if car == null or _garage_open:
 		return
 	_saved_car_position = car.global_position
@@ -564,6 +681,8 @@ func _open_garage() -> void:
 	car.global_position = Vector3(0, 1.1, 30)
 	car.global_rotation = Vector3.ZERO
 	garage_panel.visible = true
+	if title_panel != null:
+		title_panel.visible = false
 	_preview_garage_car(_garage_selected_car)
 	_focus_first_control.call_deferred(garage_panel)
 	_menu_open = true
@@ -588,7 +707,15 @@ func _close_garage() -> void:
 	garage_panel.visible = false
 	_garage_open = false
 	_menu_open = false
-	get_tree().paused = false
+	if _return_to_title_after_garage:
+		_return_to_title_after_garage = false
+		_title_screen = true
+		_menu_open = true
+		title_panel.visible = true
+		get_tree().paused = true
+		_focus_first_control.call_deferred(title_panel)
+	else:
+		get_tree().paused = false
 	_update_car_label()
 
 func _make_label(caption: String) -> Label:
@@ -625,8 +752,21 @@ func _input(event: InputEvent) -> void:
 		_activate_focused_control()
 		get_viewport().set_input_as_handled()
 
-func _get_active_ui_controls() -> Array[Control]:
+	if _title_screen and title_panel != null and title_panel.visible:
+		var title_controls := _get_controls_in(title_panel)
+		return title_controls
 	var root: Control = garage_panel if _garage_open else (settings_panel if settings_panel.visible else menu_panel)
+	var controls: Array[Control] = []
+	if root == null:
+		return controls
+	for node in root.find_children("*", "Control", true, false):
+		var control := node as Control
+		if control != null and control.is_visible_in_tree() and control.focus_mode != Control.FOCUS_NONE:
+			controls.append(control)
+	return controls
+
+
+func _get_controls_in(root: Control) -> Array[Control]:
 	var controls: Array[Control] = []
 	if root == null:
 		return controls
@@ -676,7 +816,8 @@ func _add_menu_button(parent: VBoxContainer, caption: String, callback: Callable
 	button.pressed.connect(callback)
 	parent.add_child(button)
 
-func _toggle_menu() -> void:
+	if _title_screen:
+		return
 	_menu_open = not _menu_open
 	menu_panel.visible = _menu_open
 	settings_panel.visible = false
