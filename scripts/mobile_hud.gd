@@ -6,6 +6,7 @@ class SpeedometerGauge extends Control:
 	var rpm_value: float = 850.0
 	var gear_value: String = "1"
 	var manual_mode: bool = false
+	var use_mph: bool = false
 
 	func _draw() -> void:
 		var center := size * 0.5
@@ -26,7 +27,7 @@ class SpeedometerGauge extends Control:
 		var speed_size := 35
 		var speed_width := font.get_string_size(speed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, speed_size).x
 		draw_string(font, center + Vector2(-speed_width * 0.5, 8.0), speed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, speed_size, Color.WHITE)
-		var unit := "km/h"
+		var unit := "mph" if use_mph else "km/h"
 		var unit_width := font.get_string_size(unit, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		draw_string(font, center + Vector2(-unit_width * 0.5, 25.0), unit, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.72, 0.80, 0.90))
 		var gear_text := gear_value
@@ -48,6 +49,8 @@ var optimization_option: OptionButton
 var world_option: OptionButton
 var npc_option: OptionButton
 var camera_option: OptionButton
+var speed_unit_option: OptionButton
+var use_mph: bool = false
 var _menu_open: bool = false
 var garage_panel: PanelContainer
 var _garage_open: bool = false
@@ -84,7 +87,8 @@ func _process(delta: float) -> void:
 			preview_camera.global_position = car.global_position + Vector3(0, 4.0, 9.5)
 			preview_camera.look_at(car.global_position + Vector3(0, 0.8, 0), Vector3.UP)
 	if car != null and speedometer != null:
-		speedometer.speed_value = float(car.get("speed_label_value"))
+		speedometer.speed_value = float(car.get("speed_label_value")) * (0.621371 if use_mph else 1.0)
+		speedometer.use_mph = use_mph
 		var gear_number := int(car.get("current_gear"))
 		if gear_number < 0:
 			speedometer.gear_value = "R"
@@ -229,8 +233,15 @@ func _build_settings() -> void:
 	camera_option.add_item("Próxima", 0)
 	camera_option.add_item("Média", 1)
 	camera_option.add_item("Distante", 2)
-	camera_option.select(2)
+	camera_option.select(1)
 	layout.add_child(camera_option)
+
+	layout.add_child(_make_label("Unidade de velocidade"))
+	speed_unit_option = OptionButton.new()
+	speed_unit_option.add_item("Quilômetros por hora (km/h)", 0)
+	speed_unit_option.add_item("Milhas por hora (mph)", 1)
+	speed_unit_option.select(0)
+	layout.add_child(speed_unit_option)
 
 	var apply_button := Button.new()
 	apply_button.text = "APLICAR"
@@ -261,7 +272,7 @@ func _build_garage() -> void:
 	heading.add_theme_font_size_override("font_size", 21)
 	layout.add_child(heading)
 	var hint := Label.new()
-	hint.text = "Escolha seu carro. No manual: E sobe, Q reduz (L1/R1 no controle)."
+	hint.text = "Escolha seu carro. No manual: L1 reduz e R1 aumenta a marcha."
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(hint)
 	var transmission_button := Button.new()
@@ -362,9 +373,11 @@ func _back_to_menu() -> void:
 	menu_panel.visible = true
 
 func _apply_settings() -> void:
+	use_mph = speed_unit_option.get_selected_id() == 1
 	var main_scene := get_tree().current_scene
 	if main_scene != null and main_scene.has_method("apply_settings"):
 		main_scene.call("apply_settings", graphics_option.get_selected_id(), world_option.get_selected_id(), npc_option.get_selected_id(), camera_option.get_selected_id(), optimization_option.get_selected_id())
+	use_mph = speed_unit_option.get_selected_id() == 1
 	_back_to_menu()
 
 func _quit_game() -> void:
@@ -403,18 +416,18 @@ func _update_transmission_hud_button() -> void:
 
 func _style_circle_button(button: Button) -> void:
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.035, 0.045, 0.06, 0.88)
-	normal.border_color = Color(0.72, 0.78, 0.86, 0.95)
+	normal.bg_color = Color(0.035, 0.10, 0.18, 0.90)
+	normal.border_color = Color(0.15, 0.62, 0.92, 0.95)
 	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(28)
+	normal.set_corner_radius_all(16)
 	normal.content_margin_left = 4.0
 	normal.content_margin_right = 4.0
 	normal.content_margin_top = 4.0
 	normal.content_margin_bottom = 4.0
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.12, 0.24, 0.34, 0.96)
+	hover.bg_color = Color(0.08, 0.28, 0.48, 0.98)
 	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color(0.20, 0.38, 0.50, 1.0)
+	pressed.bg_color = Color(0.10, 0.46, 0.72, 1.0)
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("pressed", pressed)
@@ -434,7 +447,16 @@ func _add_hold_button(caption: String, action: String, offset: Vector2, dimensio
 	button.offset_top = offset.y
 	button.offset_bottom = offset.y + dimensions.y
 	button.add_theme_font_size_override("font_size", 18)
-	button.modulate = Color(1, 1, 1, 0.86)
+	button.modulate = Color(1, 1, 1, 0.92)
+	var button_style := StyleBoxFlat.new()
+	button_style.bg_color = Color(0.035, 0.12, 0.22, 0.82)
+	button_style.border_color = Color(0.12, 0.55, 0.82, 0.95)
+	button_style.set_border_width_all(2)
+	button_style.set_corner_radius_all(18)
+	button.add_theme_stylebox_override("normal", button_style)
+	var down_style := button_style.duplicate() as StyleBoxFlat
+	down_style.bg_color = Color(0.08, 0.38, 0.58, 0.98)
+	button.add_theme_stylebox_override("pressed", down_style)
 	button.button_down.connect(_press_action.bind(action))
 	button.button_up.connect(_release_action.bind(action))
 	add_child(button)
