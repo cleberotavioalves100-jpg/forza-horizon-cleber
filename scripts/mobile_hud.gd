@@ -191,7 +191,7 @@ func _build_settings() -> void:
 	layout.add_child(_make_label("Qualidade gráfica"))
 	graphics_option = OptionButton.new()
 	graphics_option.add_item("Baixa", 0)
-	graphics_option.add_item("Média", 1)
+	graphics_option.add_item("Normal", 1)
 	graphics_option.add_item("Alta", 2)
 	graphics_option.select(1)
 	layout.add_child(graphics_option)
