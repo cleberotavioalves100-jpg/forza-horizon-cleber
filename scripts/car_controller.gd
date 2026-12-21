@@ -161,6 +161,18 @@ func _build_car_visuals() -> void:
 	_wheel_pivots.clear()
 	_wheel_roll_nodes.clear()
 
+	# Modelo 3D externo opcional do Supra MK4. Se o GLB ainda não existir,
+	# o carro procedural atual continua funcionando normalmente.
+	if selected_car == 10:
+		var supra_model_path := "res://assets/cars/supra_mk4.glb"
+		if ResourceLoader.exists(supra_model_path):
+			var supra_scene := load(supra_model_path) as PackedScene
+			if supra_scene != null:
+				var supra_model := supra_scene.instantiate()
+				supra_model.name = "SupraMK4_ExternalModel"
+				_visual_root.add_child(supra_model)
+				return
+
 	var body_size := Vector3(1.9, 0.58, 3.8)
 	var cabin_size := Vector3(1.42, 0.66, 1.72)
 	var body_colors: Array[Color] = [
