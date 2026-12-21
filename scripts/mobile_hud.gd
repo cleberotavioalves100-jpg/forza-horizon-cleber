@@ -58,6 +58,8 @@ class MiniMapDisplay extends Control:
 var speedometer: SpeedometerGauge
 var minimap: MiniMapDisplay
 var currency_label: Label
+var fps_label: Label
+var _fps_update_timer: float = 0.0
 var transmission_hud_button: Button
 var car_label: Label
 var menu_panel: PanelContainer
@@ -82,6 +84,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_hud()
+	set_process(true)
 	Localization.money_changed.connect(_update_money_label)
 	_update_money_label()
 	_build_menu()
@@ -94,6 +97,12 @@ func set_car(value: CharacterBody3D) -> void:
 	_update_transmission_hud_button()
 
 func _process(delta: float) -> void:
+	_fps_update_timer += delta
+	if _fps_update_timer >= 0.25 and fps_label != null:
+		_fps_update_timer = 0.0
+		var current_fps := Engine.get_frames_per_second()
+		fps_label.text = "FPS: %d" % current_fps
+		fps_label.add_theme_color_override("font_color", Color(0.35, 0.92, 0.58) if current_fps >= 50 else (Color(1.0, 0.78, 0.25) if current_fps >= 30 else Color(1.0, 0.38, 0.32)))
 	if Input.is_action_just_pressed("toggle_transmission"):
 		_toggle_transmission()
 	if Input.is_action_just_pressed("open_garage"):
@@ -153,6 +162,18 @@ func _build_hud() -> void:
 	currency_label.add_theme_font_size_override("font_size", 17)
 	header_row.add_child(currency_label)
 	add_child(header)
+
+	fps_label = Label.new()
+	fps_label.name = "PerformanceFPS"
+	fps_label.text = "FPS: --"
+	fps_label.position = Vector2(22, 64)
+	fps_label.add_theme_font_size_override("font_size", 15)
+	fps_label.add_theme_color_override("font_color", Color(0.35, 0.92, 0.58))
+	fps_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	fps_label.add_theme_constant_override("shadow_offset_x", 1)
+	fps_label.add_theme_constant_override("shadow_offset_y", 1)
+	fps_label.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(fps_label)
 
 	minimap = MiniMapDisplay.new()
 	minimap.name = "ForzaMiniMap"
