@@ -74,13 +74,12 @@ jobs:
         run: |
           ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-debug "Android" build/ForzaHorizonCleber.apk
 
-      - name: Upload APK and EXE
+      - name: Upload APK, EXE and PCK
         uses: actions/upload-artifact@v4
         with:
           name: Forza-Horizon-Cleber-builds
           path: |
-            build/ForzaHorizonCleber.apk
-            build/ForzaHorizonCleber.exe
+            build/
           if-no-files-found: error
           retention-days: 30
 
@@ -95,3 +94,4 @@ jobs:
           files: |
             build/ForzaHorizonCleber.apk
             build/ForzaHorizonCleber.exe
+            build/ForzaHorizonCleber.pck
