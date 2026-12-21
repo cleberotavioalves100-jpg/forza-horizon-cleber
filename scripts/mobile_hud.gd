@@ -242,14 +242,12 @@ func _build_hud() -> void:
 	_update_transmission_hud_button()
 
 	if DisplayServer.is_touchscreen_available():
-		# Direção à esquerda; aceleração e freio à direita, no estilo de jogos mobile.
-		_add_hold_button("◀", "steer_left", Vector2(20, -112), Vector2(76, 76), true)
-		_add_hold_button("▶", "steer_right", Vector2(104, -112), Vector2(76, 76), true)
-		_add_hold_button("FREIO", "brake", Vector2(-174, -112), Vector2(76, 76), false)
-		_add_hold_button("ACELERAR", "accelerate", Vector2(-90, -112), Vector2(90, 76), false)
-		_add_hold_button("HAND", "handbrake", Vector2(-90, -198), Vector2(90, 62), false)
-		_add_hold_button("−", "shift_down", Vector2(20, -198), Vector2(76, 62), true)
-		_add_hold_button("+", "shift_up", Vector2(104, -198), Vector2(76, 62), true)
+		# Controles compactos: direção à esquerda, pedais e interação à direita.
+		_add_hold_button("◀", "steer_left", Vector2(16, -82), Vector2(58, 58), true)
+		_add_hold_button("▶", "steer_right", Vector2(80, -82), Vector2(58, 58), true)
+		_add_hold_button("FREIO", "brake", Vector2(-132, -82), Vector2(62, 58), false)
+		_add_hold_button("ACEL.", "accelerate", Vector2(-64, -82), Vector2(62, 58), false)
+		_add_hold_button("ENTRAR / SAIR", "enter_exit_vehicle", Vector2(-132, -148), Vector2(130, 48), false)
 
 func _on_minimap_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
