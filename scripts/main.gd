@@ -7,6 +7,7 @@ const MissionManager = preload("res://scripts/mission_manager.gd")
 
 var _generated_world: Node3D
 var _npcs: Array[Node3D] = []
+var _npc_dialogue_labels: Array[Label3D] = []
 var _npc_directions: Array[float] = []
 var _traffic_npcs: Array[Node3D] = []
 var _traffic_speeds: Array[float] = []
@@ -19,6 +20,8 @@ var camera_distance: int = 1
 
 func _ready() -> void:
 	_setup_input()
+	if not Localization.language_changed.is_connected(_refresh_npc_dialogues):
+		Localization.language_changed.connect(_refresh_npc_dialogues)
 	_build_world()
 	var car = CarController.new()
 	car.name = "PlayerCar"
@@ -108,6 +111,7 @@ func _build_world() -> void:
 	_generated_world.name = "GeneratedWorld"
 	add_child(_generated_world)
 	_npcs.clear()
+	_npc_dialogue_labels.clear()
 	_npc_directions.clear()
 	_traffic_npcs.clear()
 	_traffic_speeds.clear()
@@ -382,6 +386,17 @@ func _create_walking_npcs() -> void:
 		skin.albedo_color = Color(0.72, 0.53, 0.39)
 		head.material_override = skin
 		npc.add_child(head)
+		var dialogue := Label3D.new()
+		dialogue.name = "NpcDialogue"
+		dialogue.position = Vector3(0, 2.15, 0)
+		dialogue.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		dialogue.font_size = 32
+		dialogue.outline_size = 8
+		dialogue.modulate = Color(0.92, 0.98, 1.0, 0.96)
+		dialogue.pixel_size = 0.006
+		dialogue.text = Localization.get_npc_line(i)
+		npc.add_child(dialogue)
+		_npc_dialogue_labels.append(dialogue)
 		_generated_world.add_child(npc)
 		_npcs.append(npc)
 		_npc_directions.append(1.0 if i % 2 == 0 else -1.0)
@@ -553,3 +568,8 @@ func _add_field_vegetation(extent: float) -> void:
 			var rock_scale := Vector3(rng.randf_range(0.6, 1.2), rng.randf_range(0.35, 0.7), rng.randf_range(0.55, 1.0))
 			rock_multi.set_instance_transform(rock_index, Transform3D(Basis().scaled(rock_scale), Vector3(x, 0.20, z)))
 			rock_index += 1
+
+func _refresh_npc_dialogues() -> void:
+	for i in range(_npc_dialogue_labels.size()):
+		if is_instance_valid(_npc_dialogue_labels[i]):
+			_npc_dialogue_labels[i].text = Localization.get_npc_line(i)
