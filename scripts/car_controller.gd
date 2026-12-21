@@ -35,9 +35,11 @@ var _rev_limiter_active: bool = false
 var camera_distance_mode: int = 1
 var camera_yaw: float = 0.0
 var camera_pitch: float = 0.12
+var _camera_yaw_target: float = 0.0
+var _camera_pitch_target: float = 0.12
 var camera_view_mode: int = 0
 var camera_control_locked: bool = false
-var _last_dpad_right_ms: int = -1000
+var _last_dpad_left_ms: int = -1000
 var _camera_curve_yaw: float = 0.0
 var _mouse_camera_active: bool = false
 var _camera_toggle_joy_action: String = "toggle_camera_view"
@@ -148,7 +150,7 @@ func _build_car() -> void:
 	_build_car_visuals()
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(1.8, 1.0, 3.5)
+	shape.size = Vector3(2.0, 1.08, 3.9)
 	collision.shape = shape
 	collision.position.y = 0.62
 	add_child(collision)
@@ -209,7 +211,8 @@ func _build_car_visuals() -> void:
 	else:
 		# Capô removido: compartimento do motor exposto no Supra de pista.
 		_add_box(Vector3(1.62, 0.12, 1.12), Vector3(0, 0.76, -1.03), Color(0.045, 0.05, 0.055))
-	_add_ellipsoid(Vector3(0, 0.75, 1.30), Vector3(0.88, 0.20, 0.53), paint)
+	_add_ellipsoid(Vector3(0, 0.75, 1.30), Vector3(0.91, 0.23, 0.62), paint)
+	_add_ellipsoid(Vector3(0, 0.59, 1.73), Vector3(0.90, 0.22, 0.30), paint)
 	if selected_car == 11:
 		# Capô longo e musculoso do cupê clássico.
 		_add_ellipsoid(Vector3(0, 0.78, -1.12), Vector3(0.99, 0.24, 0.94), paint)
@@ -234,7 +237,10 @@ func _build_car_visuals() -> void:
 
 	# Front and rear bumpers, grille, mirrors, side skirts and lights.
 	_add_box(Vector3(1.72, 0.17, 0.18), Vector3(0, 0.40, -1.94), Color(0.07, 0.07, 0.08))
-	_add_box(Vector3(1.72, 0.17, 0.18), Vector3(0, 0.40, 1.94), Color(0.07, 0.07, 0.08))
+	_add_box(Vector3(1.78, 0.19, 0.20), Vector3(0, 0.40, 1.96), Color(0.07, 0.07, 0.08))
+	_add_box(Vector3(1.52, 0.10, 0.16), Vector3(0, 0.31, 2.02), Color(0.025, 0.03, 0.035))
+	for exhaust_x in [-0.62, 0.62]:
+		_add_cylinder(Vector3(exhaust_x, 0.43, 2.055), 0.075, 0.20, Color(0.58, 0.61, 0.65), Vector3(90, 0, 0))
 	_add_box(Vector3(0.72, 0.18, 0.04), Vector3(0, 0.55, -2.035), Color(0.02, 0.02, 0.025))
 	for x in [-0.98, 0.98]:
 		_add_box(Vector3(0.08, 0.16, 2.25), Vector3(x, 0.43, 0.0), Color(0.10, 0.10, 0.11))
@@ -316,7 +322,8 @@ func _build_car_visuals() -> void:
 
 	for x in [-0.62, 0.62]:
 		_add_box(Vector3(0.32, 0.12, 0.045), Vector3(x, 0.72, -1.94), Color(1.0, 0.94, 0.76), true)
-		_add_box(Vector3(0.28, 0.12, 0.045), Vector3(x, 0.68, 1.94), Color(0.8, 0.025, 0.02), true)
+		_add_box(Vector3(0.34, 0.14, 0.055), Vector3(x, 0.70, 1.985), Color(0.8, 0.025, 0.02), true)
+		_add_box(Vector3(0.22, 0.035, 0.06), Vector3(x, 0.58, 1.99), Color(1.0, 0.18, 0.025), true)
 
 
 	_build_steering_wheel()
@@ -665,23 +672,23 @@ func _add_joy_axis(action: String, axis_number: int, direction: float) -> void:
 		InputMap.action_add_event(action, event)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == 14:
+	if event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == 13:
 		var now_ms: int = Time.get_ticks_msec()
-		if now_ms - _last_dpad_right_ms <= 350:
+		if now_ms - _last_dpad_left_ms <= 350:
 			camera_control_locked = false
 			reset_camera_position()
-			_last_dpad_right_ms = -1000
+			_last_dpad_left_ms = -1000
 		else:
 			camera_control_locked = not camera_control_locked
-			_last_dpad_right_ms = now_ms
+			_last_dpad_left_ms = now_ms
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		_mouse_camera_active = event.pressed
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if _mouse_camera_active else Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseMotion and _mouse_camera_active and not camera_control_locked:
-		camera_yaw -= event.relative.x * 0.004
-		camera_pitch = clampf(camera_pitch - event.relative.y * 0.003, -0.22, 0.62)
+		_camera_yaw_target -= event.relative.x * 0.004
+		_camera_pitch_target = clampf(_camera_pitch_target - event.relative.y * 0.003, -0.22, 0.62)
 
 func _update_camera_input(delta: float) -> void:
 	if Input.is_action_just_pressed(_camera_toggle_joy_action):
@@ -696,9 +703,9 @@ func _update_camera_input(delta: float) -> void:
 		var look_x := Input.get_joy_axis(device, JOY_AXIS_RIGHT_X)
 		var look_y := Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y)
 		if absf(look_x) > 0.14:
-			camera_yaw -= look_x * 2.4 * delta
+			_camera_yaw_target -= look_x * 2.4 * delta
 		if absf(look_y) > 0.14:
-			camera_pitch = clampf(camera_pitch + look_y * 1.5 * delta, -0.22, 0.62)
+			_camera_pitch_target = clampf(_camera_pitch_target + look_y * 1.5 * delta, -0.22, 0.62)
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
@@ -712,6 +719,9 @@ func _build_camera() -> void:
 func _update_camera(delta: float) -> void:
 	if camera == null:
 		return
+	var input_smoothing: float = 1.0 - exp(-delta * 10.0)
+	camera_yaw = lerp_angle(camera_yaw, _camera_yaw_target, input_smoothing)
+	camera_pitch = lerpf(camera_pitch, _camera_pitch_target, input_smoothing)
 	if _on_foot:
 		var foot_target := global_position + Vector3(0, 1.15, 0)
 		var foot_offset := Basis(Vector3.UP, camera_yaw) * Vector3(0, 2.2, 4.0)
@@ -737,10 +747,10 @@ func _update_camera(delta: float) -> void:
 	var height := base_distance * (0.43 if camera_view_mode == 0 else 0.34) + speed_factor * 0.30
 	var pitch_offset := Vector3(0, sin(camera_pitch) * base_distance, 0)
 	var desired: Vector3 = target + orbit_offset + Vector3(0, height, 0) + pitch_offset
-	var follow_amount: float = clampf(delta * 5.0, 0.0, 1.0)
+	var follow_amount: float = 1.0 - exp(-delta * 7.0)
 	camera.global_position = camera.global_position.lerp(desired, follow_amount)
 	var desired_transform := camera.global_transform.looking_at(target, Vector3.UP)
-	camera.global_transform = camera.global_transform.interpolate_with(desired_transform, clampf(delta * 5.0, 0.0, 1.0))
+	camera.global_transform = camera.global_transform.interpolate_with(desired_transform, follow_amount)
 
 func _update_controller_rumble(delta: float) -> void:
 	var speed_kmh: float = abs(speed) * 3.6
@@ -778,8 +788,10 @@ func toggle_camera_view() -> void:
 
 func reset_camera_position() -> void:
 	camera_yaw = 0.0
+	_camera_yaw_target = 0.0
 	_camera_curve_yaw = 0.0
 	camera_pitch = 0.12
+	_camera_pitch_target = 0.12
 	camera_view_mode = 0
 	_reverse_camera_yaw = 0.0
 
