@@ -52,6 +52,17 @@ func _setup_input() -> void:
 	_add_joy_button_action("ui_down", 12)
 	_add_joy_button_action("ui_left", 13)
 	_add_joy_button_action("ui_right", 14)
+	_add_joy_axis_action("ui_left", 0, -1.0)
+	_add_joy_axis_action("ui_right", 0, 1.0)
+	_add_joy_axis_action("ui_up", 1, -1.0)
+	_add_joy_axis_action("ui_down", 1, 1.0)
+
+func _add_joy_axis_action(action: String, axis_number: int, direction: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.axis = axis_number
+	event.axis_value = direction
+	if not InputMap.action_get_events(action).any(func(existing): return existing is InputEventJoypadMotion and existing.axis == axis_number and signf(existing.axis_value) == direction):
+		InputMap.action_add_event(action, event)
 
 func _add_joy_button_action(action: String, button_index: int) -> void:
 	var event := InputEventJoypadButton.new()
