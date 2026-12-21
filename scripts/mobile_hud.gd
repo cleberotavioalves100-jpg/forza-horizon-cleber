@@ -96,6 +96,8 @@ var _garage_action_button: Button
 var _garage_config := ConfigFile.new()
 var _map_open: bool = false
 var _map_cursor: Vector2 = Vector2.ZERO
+var _map_destination_cursor: Vector2 = Vector2.ZERO
+var _map_destination_selected: bool = false
 var title_panel: Control
 var _title_screen: bool = false
 var _return_to_title_after_garage: bool = false
@@ -148,6 +150,21 @@ func _process(delta: float) -> void:
 		_toggle_transmission()
 	if Input.is_action_just_pressed("toggle_map") and not _menu_open and not _garage_open:
 		_toggle_full_map()
+	if _map_open:
+		# Analógico esquerdo move o cursor do mapa; X/Cross confirma o ponto.
+		var map_axis := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+		if map_axis.length_squared() > 0.01:
+			_map_cursor += map_axis * 220.0 * delta
+			_map_cursor.x = clampf(_map_cursor.x, -205.0, 205.0)
+			_map_cursor.y = clampf(_map_cursor.y, -145.0, 145.0)
+		if Input.is_action_just_pressed("ui_accept"):
+			_map_destination_cursor = _map_cursor
+			_map_destination_selected = true
+			if full_map_panel != null:
+				var map_heading := full_map_panel.find_child("MapHeading", true, false) as Label
+				if map_heading != null:
+					map_heading.text = "DESTINO SELECIONADO"
+			_toggle_full_map()
 	if Input.is_action_just_pressed("open_garage"):
 		if _garage_open:
 			_close_garage()
@@ -356,6 +373,13 @@ func _on_minimap_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		_toggle_full_map()
 
+func _on_full_map_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and full_map_display != null:
+		_map_cursor = (event.position - full_map_display.size * 0.5).clamp(Vector2(-205.0, -145.0), Vector2(205.0, 145.0))
+		full_map_display.cursor_position = _map_cursor
+		full_map_display.queue_redraw()
+		get_viewport().set_input_as_handled()
+
 func _toggle_full_map() -> void:
 	if full_map_panel == null:
 		full_map_panel = PanelContainer.new()
@@ -367,13 +391,15 @@ func _toggle_full_map() -> void:
 		var layout := VBoxContainer.new()
 		full_map_panel.add_child(layout)
 		var heading := Label.new()
-		heading.text = "MAPA"
+		heading.name = "MapHeading"
+		heading.text = "MAPA — ANALÓGICO ESQUERDO / X CONFIRMA"
 		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		layout.add_child(heading)
 		full_map_display = MiniMapDisplay.new()
 		full_map_display.name = "FullMapView"
 		full_map_display.custom_minimum_size = Vector2(500, 360)
 		full_map_display.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		full_map_display.gui_input.connect(_on_full_map_input)
 		layout.add_child(full_map_display)
 		var close_button := Button.new()
 		close_button.text = "FECHAR  (M)"
