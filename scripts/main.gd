@@ -147,7 +147,7 @@ func _build_world() -> void:
 	_add_road_edge_details()
 
 	# Trees stay beside the road; no trees are placed in the middle of the route.
-	var tree_step: int = [36, 48, 72][optimization_mode]
+	var tree_step: int = [36, 60, 96][optimization_mode]
 	for z in range(-240, 241, tree_step):
 		_add_tree(-25.0, float(z))
 		_add_tree(25.0, float(z))
@@ -501,7 +501,7 @@ func _add_field_vegetation(extent: float) -> void:
 	var grass_multi := MultiMesh.new()
 	grass_multi.transform_format = MultiMesh.TRANSFORM_3D
 	grass_multi.mesh = grass_mesh
-	var grass_limit: int = [1000, 600, 250][optimization_mode]
+	var grass_limit: int = [1000, 450, 160][optimization_mode]
 	grass_multi.instance_count = grass_limit
 	var grass_node := MultiMeshInstance3D.new()
 	grass_node.name = "GrassDetails"
@@ -518,7 +518,7 @@ func _add_field_vegetation(extent: float) -> void:
 	var bush_multi := MultiMesh.new()
 	bush_multi.transform_format = MultiMesh.TRANSFORM_3D
 	bush_multi.mesh = bush_mesh
-	var bush_limit: int = [110, 70, 30][optimization_mode]
+	var bush_limit: int = [110, 45, 16][optimization_mode]
 	bush_multi.instance_count = bush_limit
 	var bush_node := MultiMeshInstance3D.new()
 	bush_node.name = "Bushes"
@@ -535,7 +535,7 @@ func _add_field_vegetation(extent: float) -> void:
 	var rock_multi := MultiMesh.new()
 	rock_multi.transform_format = MultiMesh.TRANSFORM_3D
 	rock_multi.mesh = rock_mesh
-	var rock_limit: int = [60, 40, 18][optimization_mode]
+	var rock_limit: int = [60, 24, 8][optimization_mode]
 	rock_multi.instance_count = rock_limit
 	var rock_node := MultiMeshInstance3D.new()
 	rock_node.name = "RoadsideRocks"
