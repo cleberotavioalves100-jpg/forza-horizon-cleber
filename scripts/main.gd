@@ -50,7 +50,7 @@ func _setup_input() -> void:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
 	_add_joy_button_action("ui_cancel", 6) # Start/Menu
-	_add_joy_button_action("open_garage", 8) # R3 / clique do analógico direito
+	_add_joy_button_action("open_garage", 4) # Select / View: abre a garagem; R3 fica só para buzina
 	_add_joy_button_action("toggle_transmission", 3) # Y no Xbox / Triângulo no PlayStation
 	_add_joy_button_action("ui_accept", 0) # X/Cross seleciona
 	_add_joy_button_action("ui_up", 11)
