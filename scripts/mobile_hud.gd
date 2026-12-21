@@ -283,6 +283,7 @@ func _build_settings() -> void:
 	layout.add_child(title)
 
 	language_option = OptionButton.new()
+	language_option.focus_mode = Control.FOCUS_ALL
 	language_option.add_item("Português (Brasil)", 0)
 	language_option.add_item("English", 1)
 	language_option.select(1 if Localization.language == "en" else 0)
@@ -291,6 +292,7 @@ func _build_settings() -> void:
 
 	layout.add_child(_make_label("Qualidade gráfica"))
 	graphics_option = OptionButton.new()
+	graphics_option.focus_mode = Control.FOCUS_ALL
 	graphics_option.add_item("Baixa", 0)
 	graphics_option.add_item("Normal", 1)
 	graphics_option.add_item("Alta", 2)
@@ -299,6 +301,7 @@ func _build_settings() -> void:
 
 	layout.add_child(_make_label("Modo de otimização"))
 	optimization_option = OptionButton.new()
+	optimization_option.focus_mode = Control.FOCUS_ALL
 	optimization_option.add_item("Baixa (mais detalhes)", 0)
 	optimization_option.add_item("Alta (equilibrado)", 1)
 	optimization_option.add_item("Extrema (máximo desempenho)", 2)
@@ -311,6 +314,7 @@ func _build_settings() -> void:
 
 	layout.add_child(_make_label("Tamanho do mundo"))
 	world_option = OptionButton.new()
+	world_option.focus_mode = Control.FOCUS_ALL
 	world_option.add_item("Pequeno", 0)
 	world_option.add_item("Médio", 1)
 	world_option.add_item("Grande", 2)
@@ -319,6 +323,7 @@ func _build_settings() -> void:
 
 	layout.add_child(_make_label("NPCs andando"))
 	npc_option = OptionButton.new()
+	npc_option.focus_mode = Control.FOCUS_ALL
 	npc_option.add_item("Nenhum", 0)
 	npc_option.add_item("5 NPCs", 5)
 	npc_option.add_item("10 NPCs", 10)
@@ -327,6 +332,7 @@ func _build_settings() -> void:
 
 	layout.add_child(_make_label("Distância da câmera"))
 	camera_option = OptionButton.new()
+	camera_option.focus_mode = Control.FOCUS_ALL
 	camera_option.add_item("Próxima", 0)
 	camera_option.add_item("Média", 1)
 	camera_option.add_item("Distante", 2)
@@ -335,6 +341,7 @@ func _build_settings() -> void:
 
 	layout.add_child(_make_label("Unidade de velocidade"))
 	speed_unit_option = OptionButton.new()
+	speed_unit_option.focus_mode = Control.FOCUS_ALL
 	speed_unit_option.add_item("Quilômetros por hora (km/h)", 0)
 	speed_unit_option.add_item("Milhas por hora (mph)", 1)
 	speed_unit_option.select(0)
@@ -342,10 +349,12 @@ func _build_settings() -> void:
 
 	var apply_button := Button.new()
 	apply_button.text = "APLICAR"
+	apply_button.focus_mode = Control.FOCUS_ALL
 	apply_button.pressed.connect(_apply_settings)
 	layout.add_child(apply_button)
 	var back_button := Button.new()
 	back_button.text = "VOLTAR AO MENU"
+	back_button.focus_mode = Control.FOCUS_ALL
 	back_button.pressed.connect(_back_to_menu)
 	layout.add_child(back_button)
 
@@ -390,11 +399,13 @@ func _build_garage() -> void:
 	for i in range(12):
 		var pick := Button.new()
 		pick.text = "%02d  •  %s" % [i + 1, car_names[i]]
+		pick.focus_mode = Control.FOCUS_ALL
 		pick.custom_minimum_size = Vector2(245, 54)
 		pick.pressed.connect(_select_garage_car.bind(i))
 		grid.add_child(pick)
 	var close_button := Button.new()
 	close_button.text = "VOLTAR A DIRIGIR"
+	close_button.focus_mode = Control.FOCUS_ALL
 	close_button.custom_minimum_size = Vector2(0, 44)
 	close_button.pressed.connect(_close_garage)
 	layout.add_child(close_button)
@@ -442,10 +453,74 @@ func _make_label(caption: String) -> Label:
 	label.text = caption
 	return label
 
+func _input(event: InputEvent) -> void:
+	# Navegação explícita do DualShock: D-pad move o foco e X confirma.
+	if not (_menu_open or _garage_open):
+		return
+	if not (event is InputEventJoypadButton) or not event.pressed:
+		return
+	var button_index := event.button_index
+	if button_index == 11:
+		_move_ui_focus(-1)
+		get_viewport().set_input_as_handled()
+	elif button_index == 12:
+		_move_ui_focus(1)
+		get_viewport().set_input_as_handled()
+	elif button_index == 13 or button_index == 14:
+		_adjust_focused_option(-1 if button_index == 13 else 1)
+		get_viewport().set_input_as_handled()
+	elif button_index == 0:
+		_activate_focused_control()
+		get_viewport().set_input_as_handled()
+
+func _get_active_ui_controls() -> Array[Control]:
+	var root: Control = garage_panel if _garage_open else (settings_panel if settings_panel.visible else menu_panel)
+	var controls: Array[Control] = []
+	if root == null:
+		return controls
+	for node in root.find_children("*", "Control", true, false):
+		var control := node as Control
+		if control != null and control.is_visible_in_tree() and control.focus_mode != Control.FOCUS_NONE:
+			controls.append(control)
+	return controls
+
+func _focus_first_control(root: Control) -> void:
+	if root == null:
+		return
+	for node in root.find_children("*", "Control", true, false):
+		var control := node as Control
+		if control != null and control.is_visible_in_tree() and control.focus_mode != Control.FOCUS_NONE:
+			control.grab_focus()
+			return
+
+func _move_ui_focus(direction: int) -> void:
+	var controls := _get_active_ui_controls()
+	if controls.is_empty():
+		return
+	var current := get_viewport().gui_get_focus_owner()
+	var current_index := controls.find(current)
+	var next_index := 0 if current_index < 0 else posmod(current_index + direction, controls.size())
+	controls[next_index].grab_focus()
+
+func _adjust_focused_option(direction: int) -> void:
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused is OptionButton:
+		var option := focused as OptionButton
+		if option.item_count > 0:
+			option.select(clampi(option.selected + direction, 0, option.item_count - 1))
+
+func _activate_focused_control() -> void:
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused is Button:
+		(focused as Button).emit_signal("pressed")
+	elif focused is OptionButton:
+		(focused as OptionButton).show_popup()
+
 func _add_menu_button(parent: VBoxContainer, caption: String, callback: Callable) -> void:
 	var button := Button.new()
 	button.text = caption
 	button.custom_minimum_size = Vector2(220, 42)
+	button.focus_mode = Control.FOCUS_ALL
 	button.pressed.connect(callback)
 	parent.add_child(button)
 
@@ -454,6 +529,8 @@ func _toggle_menu() -> void:
 	menu_panel.visible = _menu_open
 	settings_panel.visible = false
 	get_tree().paused = _menu_open
+	if _menu_open:
+		_focus_first_control.call_deferred(menu_panel)
 
 func _resume_game() -> void:
 	_menu_open = false
@@ -464,10 +541,12 @@ func _resume_game() -> void:
 func _open_settings() -> void:
 	menu_panel.visible = false
 	settings_panel.visible = true
+	_focus_first_control.call_deferred(settings_panel)
 
 func _back_to_menu() -> void:
 	settings_panel.visible = false
 	menu_panel.visible = true
+	_focus_first_control.call_deferred(menu_panel)
 
 func _apply_settings() -> void:
 	use_mph = speed_unit_option.get_selected_id() == 1
