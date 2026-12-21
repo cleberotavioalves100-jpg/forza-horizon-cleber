@@ -277,6 +277,16 @@ func _build_hud() -> void:
 		camera_reset_button.tooltip_text = "Centralizar câmera"
 		camera_reset_button.pressed.connect(_reset_camera_position)
 		add_child(camera_reset_button)
+		var camera_lock_button := Button.new()
+		camera_lock_button.name = "CameraLockButton"
+		camera_lock_button.text = "TRAVAR CAM"
+		camera_lock_button.position = Vector2(-132, -204)
+		camera_lock_button.size = Vector2(126, 44)
+		_style_circle_button(camera_lock_button)
+		camera_lock_button.add_theme_font_size_override("font_size", 11)
+		camera_lock_button.tooltip_text = "Ativar ou liberar movimento manual da câmera"
+		camera_lock_button.pressed.connect(_toggle_camera_lock.bind(camera_lock_button))
+		add_child(camera_lock_button)
 
 func _on_minimap_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -782,6 +792,12 @@ func _add_hold_button(caption: String, action: String, offset: Vector2, dimensio
 func _reset_camera_position() -> void:
 	if car != null and car.has_method("reset_camera_position"):
 		car.call("reset_camera_position")
+
+func _toggle_camera_lock(button: Button) -> void:
+	if car == null or not car.has_method("toggle_camera_control_lock"):
+		return
+	var locked: bool = bool(car.call("toggle_camera_control_lock"))
+	button.text = "CAM TRAVADA" if locked else "TRAVAR CAM"
 
 func _press_action(action: String) -> void:
 	Input.action_press(action)
