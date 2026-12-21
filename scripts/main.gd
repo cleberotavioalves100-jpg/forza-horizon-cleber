@@ -14,7 +14,7 @@ var graphics_quality: int = 1
 var optimization_mode: int = 1
 var world_size: int = 2
 var npc_count: int = 5
-var camera_distance: int = 2
+var camera_distance: int = 1
 
 func _ready() -> void:
 	_setup_input()
@@ -47,6 +47,11 @@ func _setup_input() -> void:
 	_add_joy_button_action("ui_cancel", 6) # Start/Menu
 	_add_joy_button_action("open_garage", 8) # R3 / clique do analógico direito
 	_add_joy_button_action("toggle_transmission", 3) # Y no Xbox / Triângulo no PlayStation
+	_add_joy_button_action("ui_accept", 0) # X/Cross seleciona
+	_add_joy_button_action("ui_up", 11)
+	_add_joy_button_action("ui_down", 12)
+	_add_joy_button_action("ui_left", 13)
+	_add_joy_button_action("ui_right", 14)
 
 func _add_joy_button_action(action: String, button_index: int) -> void:
 	var event := InputEventJoypadButton.new()
