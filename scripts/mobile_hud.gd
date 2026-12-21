@@ -267,6 +267,16 @@ func _build_hud() -> void:
 		_add_hold_button("FREIO", "brake", Vector2(-132, -82), Vector2(62, 58), false)
 		_add_hold_button("ACEL.", "accelerate", Vector2(-64, -82), Vector2(62, 58), false)
 		_add_hold_button("ENTRAR / SAIR", "enter_exit_vehicle", Vector2(-132, -148), Vector2(130, 48), false)
+		var camera_reset_button := Button.new()
+		camera_reset_button.name = "ResetCameraButton"
+		camera_reset_button.text = "CAM"
+		camera_reset_button.position = Vector2(-64, -148)
+		camera_reset_button.size = Vector2(58, 48)
+		_style_circle_button(camera_reset_button)
+		camera_reset_button.add_theme_font_size_override("font_size", 13)
+		camera_reset_button.tooltip_text = "Centralizar câmera"
+		camera_reset_button.pressed.connect(_reset_camera_position)
+		add_child(camera_reset_button)
 
 func _on_minimap_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -768,6 +778,10 @@ func _add_hold_button(caption: String, action: String, offset: Vector2, dimensio
 	button.button_down.connect(_press_action.bind(action))
 	button.button_up.connect(_release_action.bind(action))
 	add_child(button)
+
+func _reset_camera_position() -> void:
+	if car != null and car.has_method("reset_camera_position"):
+		car.call("reset_camera_position")
 
 func _press_action(action: String) -> void:
 	Input.action_press(action)
