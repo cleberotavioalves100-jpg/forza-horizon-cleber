@@ -661,7 +661,7 @@ func _update_camera_input(delta: float) -> void:
 func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "ForzaChaseCamera"
-	camera.fov = 78.0
+	camera.fov = 76.0
 	camera.current = true
 	camera.top_level = true
 	add_child(camera)
@@ -677,12 +677,12 @@ func _update_camera(delta: float) -> void:
 		camera.look_at(foot_target, Vector3.UP)
 		return
 	var speed_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
-	camera.fov = lerpf(camera.fov, 78.0 + speed_factor * 2.0, clampf(delta * 2.0, 0.0, 1.0))
+	camera.fov = lerpf(camera.fov, 76.0 + speed_factor * 1.5, clampf(delta * 2.0, 0.0, 1.0))
 	if camera_view_mode == 1:
 		# Câmera de primeira pessoa dentro da cabine, olhando pelo para-brisa.
-		camera.global_transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 1.40, 0.30))
+		camera.global_transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 1.46, 0.38))
 		return
-	var base_distance: float = [2.8, 3.8, 5.0][camera_distance_mode]
+	var base_distance: float = [4.2, 5.8, 7.4][camera_distance_mode]
 	var reverse_target_yaw: float = PI if speed < -0.5 else 0.0
 	_reverse_camera_yaw = lerp_angle(_reverse_camera_yaw, reverse_target_yaw, clampf(delta * 4.5, 0.0, 1.0))
 	var target: Vector3 = global_position + Vector3(0, 1.22, 0) - global_transform.basis.z * (2.2 + speed_factor)
@@ -733,7 +733,7 @@ func _build_engine_audio() -> void:
 	generator.mix_rate = 22050.0
 	generator.buffer_length = 0.18
 	_engine_player.stream = generator
-	_engine_player.volume_db = -6.5
+	_engine_player.volume_db = -2.5
 	add_child(_engine_player)
 	_engine_player.play()
 	_engine_playback = _engine_player.get_stream_playback() as AudioStreamGeneratorPlayback
