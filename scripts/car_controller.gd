@@ -773,6 +773,9 @@ func toggle_camera_control_lock() -> bool:
 	camera_control_locked = not camera_control_locked
 	return camera_control_locked
 
+func toggle_camera_view() -> void:
+	camera_view_mode = (camera_view_mode + 1) % 2
+
 func reset_camera_position() -> void:
 	camera_yaw = 0.0
 	_camera_curve_yaw = 0.0
