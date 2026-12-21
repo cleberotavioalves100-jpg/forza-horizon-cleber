@@ -123,13 +123,13 @@ func _build_world() -> void:
 	_add_road_edge_details()
 
 	# Trees stay beside the road; no trees are placed in the middle of the route.
-	for z in range(-240, 241, 24):
+	for z in range(-240, 241, 48):
 		_add_tree(-25.0, float(z))
 		_add_tree(25.0, float(z))
-	for x in range(-360, 361, 36):
+	for x in range(-360, 361, 72):
 		_add_tree(float(x), -255.0)
 		_add_tree(float(x), 255.0)
-	for z in range(-600, 601, 90):
+	for z in range(-600, 601, 150):
 		_add_tree(-300.0, float(z))
 		_add_tree(300.0, float(z))
 
@@ -142,8 +142,8 @@ func _build_world() -> void:
 	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-48, -28, 0)
 	sun.light_energy = 1.25 if graphics_quality > 0 else 0.9
-	sun.shadow_enabled = graphics_quality >= 1
-	sun.directional_shadow_max_distance = 100.0 if graphics_quality == 2 else 55.0
+	sun.shadow_enabled = graphics_quality >= 2
+	sun.directional_shadow_max_distance = 45.0
 	_generated_world.add_child(sun)
 
 	var world_env := WorldEnvironment.new()
@@ -161,7 +161,7 @@ func _build_world() -> void:
 	environment.ambient_light_color = Color(0.62, 0.68, 0.78)
 	environment.ambient_light_energy = 0.65
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.fog_enabled = graphics_quality >= 1
+	environment.fog_enabled = graphics_quality >= 2
 	environment.fog_light_color = Color(0.66, 0.75, 0.82)
 	environment.fog_density = 0.0012 if graphics_quality == 2 else 0.0007
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
@@ -429,7 +429,7 @@ func _add_field_vegetation(extent: float) -> void:
 	var grass_multi := MultiMesh.new()
 	grass_multi.transform_format = MultiMesh.TRANSFORM_3D
 	grass_multi.mesh = grass_mesh
-	grass_multi.instance_count = 1600
+	grass_multi.instance_count = 600
 	var grass_node := MultiMeshInstance3D.new()
 	grass_node.name = "GrassDetails"
 	grass_node.multimesh = grass_multi
@@ -445,7 +445,7 @@ func _add_field_vegetation(extent: float) -> void:
 	var bush_multi := MultiMesh.new()
 	bush_multi.transform_format = MultiMesh.TRANSFORM_3D
 	bush_multi.mesh = bush_mesh
-	bush_multi.instance_count = 180
+	bush_multi.instance_count = 70
 	var bush_node := MultiMeshInstance3D.new()
 	bush_node.name = "Bushes"
 	bush_node.multimesh = bush_multi
@@ -461,7 +461,7 @@ func _add_field_vegetation(extent: float) -> void:
 	var rock_multi := MultiMesh.new()
 	rock_multi.transform_format = MultiMesh.TRANSFORM_3D
 	rock_multi.mesh = rock_mesh
-	rock_multi.instance_count = 100
+	rock_multi.instance_count = 40
 	var rock_node := MultiMeshInstance3D.new()
 	rock_node.name = "RoadsideRocks"
 	rock_node.multimesh = rock_multi
@@ -471,7 +471,7 @@ func _add_field_vegetation(extent: float) -> void:
 	var bush_index := 0
 	var rock_index := 0
 	var attempts := 0
-	while (grass_index < 1600 or bush_index < 180 or rock_index < 100) and attempts < 9000:
+	while (grass_index < 600 or bush_index < 70 or rock_index < 40) and attempts < 4500:
 		attempts += 1
 		var x := rng.randf_range(-extent + 12.0, extent - 12.0)
 		var z := rng.randf_range(-extent + 12.0, extent - 12.0)
@@ -481,15 +481,15 @@ func _add_field_vegetation(extent: float) -> void:
 		var on_branch := (absf(x - 108.0) < 15.0 or absf(x + 108.0) < 15.0) and z < -185.0 and z > -extent + 8.0
 		if on_main_road or on_cross_road or on_branch:
 			continue
-		if grass_index < 1600:
+		if grass_index < 600:
 			var grass_scale := Vector3(rng.randf_range(0.45, 0.9), rng.randf_range(0.10, 0.20), rng.randf_range(0.45, 0.9))
 			grass_multi.set_instance_transform(grass_index, Transform3D(Basis().scaled(grass_scale), Vector3(x, 0.10, z)))
 			grass_index += 1
-		elif bush_index < 180 and rng.randf() < 0.24:
+		elif bush_index < 70 and rng.randf() < 0.24:
 			var bush_scale := Vector3(rng.randf_range(0.8, 1.5), rng.randf_range(0.65, 1.15), rng.randf_range(0.8, 1.5))
 			bush_multi.set_instance_transform(bush_index, Transform3D(Basis().scaled(bush_scale), Vector3(x, 0.45, z)))
 			bush_index += 1
-		elif rock_index < 100:
+		elif rock_index < 40:
 			var rock_scale := Vector3(rng.randf_range(0.6, 1.2), rng.randf_range(0.35, 0.7), rng.randf_range(0.55, 1.0))
 			rock_multi.set_instance_transform(rock_index, Transform3D(Basis().scaled(rock_scale), Vector3(x, 0.20, z)))
 			rock_index += 1
