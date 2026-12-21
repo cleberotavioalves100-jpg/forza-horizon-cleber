@@ -168,6 +168,7 @@ func _process(delta: float) -> void:
 			full_map_display.cursor_position = _map_cursor
 			full_map_display.queue_redraw()
 	if car != null and speedometer != null:
+		speedometer.visible = not bool(car.get("_on_foot"))
 		speedometer.speed_value = float(car.get("speed_label_value")) * (0.621371 if use_mph else 1.0)
 		speedometer.use_mph = use_mph
 		var gear_number := int(car.get("current_gear"))
