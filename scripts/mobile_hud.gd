@@ -511,10 +511,10 @@ func _adjust_focused_option(direction: int) -> void:
 
 func _activate_focused_control() -> void:
 	var focused := get_viewport().gui_get_focus_owner()
-	if focused is Button:
-		(focused as Button).emit_signal("pressed")
-	elif focused is OptionButton:
+	if focused is OptionButton:
 		(focused as OptionButton).show_popup()
+	elif focused is Button:
+		(focused as Button).emit_signal("pressed")
 
 func _add_menu_button(parent: VBoxContainer, caption: String, callback: Callable) -> void:
 	var button := Button.new()
