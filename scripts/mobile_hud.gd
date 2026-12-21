@@ -106,6 +106,7 @@ var _dragging_control: Control
 var _control_layout_config := ConfigFile.new()
 var _control_layout_path: String = "user://mobile_controls.cfg"
 var _garage_preview_root: Node3D
+var _edit_controls_button: Button
 
 
 func _ready() -> void:
@@ -348,6 +349,7 @@ func _build_hud() -> void:
 		edit_controls_button.add_theme_font_size_override("font_size", 11)
 		edit_controls_button.pressed.connect(_toggle_controls_edit_mode.bind(edit_controls_button))
 		add_child(edit_controls_button)
+		_edit_controls_button = edit_controls_button
 		_register_movable_control(edit_controls_button, "edit_controls")
 
 func _on_minimap_input(event: InputEvent) -> void:
@@ -549,6 +551,14 @@ func _build_settings() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 20)
 	layout.add_child(title)
+
+	if _is_mobile_platform:
+		var map_controls_button := Button.new()
+		map_controls_button.text = "MAPEAR BOTÕES DA TELA"
+		map_controls_button.custom_minimum_size = Vector2(220, 42)
+		map_controls_button.focus_mode = Control.FOCUS_ALL
+		map_controls_button.pressed.connect(_start_controls_mapping)
+		layout.add_child(map_controls_button)
 
 	language_option = OptionButton.new()
 	language_option.focus_mode = Control.FOCUS_ALL
@@ -1053,6 +1063,16 @@ func _register_movable_control(button: Control, control_id: String) -> void:
 			button.offset_right = saved_offset.x + button.size.x
 			button.offset_top = saved_offset.y
 			button.offset_bottom = saved_offset.y + button.size.y
+
+func _start_controls_mapping() -> void:
+	settings_panel.visible = false
+	menu_panel.visible = false
+	_menu_open = false
+	get_tree().paused = false
+	_controls_edit_mode = true
+	if _edit_controls_button != null:
+		_edit_controls_button.text = "SALVAR POSIÇÕES"
+		_edit_controls_button.modulate = Color(1.0, 0.78, 0.25)
 
 func _toggle_controls_edit_mode(button: Button) -> void:
 	_controls_edit_mode = not _controls_edit_mode
