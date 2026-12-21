@@ -44,7 +44,8 @@ func _setup_input() -> void:
 	_add_key_action("steer_left", [KEY_A, KEY_LEFT])
 	_add_key_action("steer_right", [KEY_D, KEY_RIGHT])
 	_add_key_action("handbrake", [KEY_SPACE])
-	_add_key_action("toggle_transmission", [KEY_M])
+	_add_key_action("toggle_transmission", [KEY_B])
+	_add_key_action("toggle_map", [KEY_M])
 	for action in ["ui_cancel", "open_garage"]:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
