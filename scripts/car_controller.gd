@@ -437,7 +437,7 @@ func _add_box(dimensions: Vector3, at: Vector3, color_or_material: Variant, emis
 
 func _setup_gamepad_controls() -> void:
 	# Mapeamento padrão para controles USB compatíveis com o layout PlayStation.
-	var actions := ["accelerate", "brake", "steer_left", "steer_right", "handbrake", "shift_up", "shift_down"]
+	var actions := ["accelerate", "brake", "steer_left", "steer_right", "handbrake", "shift_up", "shift_down", _camera_toggle_joy_action]
 	for action in actions:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
