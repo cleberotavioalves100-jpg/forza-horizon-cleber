@@ -67,3 +67,10 @@ func spend_money(amount: int) -> bool:
 	_config.save("user://settings.cfg")
 	money_changed.emit(money)
 	return true
+
+func reset_progress_money() -> void:
+	# Retorna ao saldo inicial sem apagar idioma ou outras preferências.
+	money = 10000
+	_config.set_value("game", "money", money)
+	_config.save("user://settings.cfg")
+	money_changed.emit(money)
