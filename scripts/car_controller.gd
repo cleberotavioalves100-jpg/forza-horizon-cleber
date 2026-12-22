@@ -27,6 +27,7 @@ var _engine_start_envelope: float = 0.0
 var _reverse_camera_yaw: float = 0.0
 var _on_foot: bool = false
 var _parked_vehicle_transform: Transform3D
+var _parked_vehicle_visual: Node3D
 var _driver_avatar: Node3D
 var _rumble_timer: float = 0.0
 var _limiter_rumble_timer: float = 0.0
@@ -566,7 +567,17 @@ func _toggle_vehicle_mode() -> void:
 			return
 		_parked_vehicle_transform = global_transform
 		_on_foot = true
+		# Mantém uma cópia visual do veículo no local onde foi estacionado.
+		# O personagem pode se afastar sem levar o carro junto nem fazê-lo sumir.
+		if _parked_vehicle_visual != null and is_instance_valid(_parked_vehicle_visual):
+			_parked_vehicle_visual.queue_free()
+			_parked_vehicle_visual = null
 		if _visual_root != null:
+			_parked_vehicle_visual = _visual_root.duplicate() as Node3D
+			if _parked_vehicle_visual != null:
+				get_parent().add_child(_parked_vehicle_visual)
+				_parked_vehicle_visual.global_transform = _parked_vehicle_transform
+				_parked_vehicle_visual.visible = true
 			_visual_root.visible = false
 		_driver_avatar = Node3D.new()
 		_driver_avatar.name = "PlayerOnFoot"
@@ -602,6 +613,9 @@ func _toggle_vehicle_mode() -> void:
 		if _driver_avatar != null:
 			_driver_avatar.queue_free()
 			_driver_avatar = null
+		if _parked_vehicle_visual != null and is_instance_valid(_parked_vehicle_visual):
+			_parked_vehicle_visual.queue_free()
+			_parked_vehicle_visual = null
 		global_transform = _parked_vehicle_transform
 		velocity = Vector3.ZERO
 		speed = 0.0
@@ -771,7 +785,7 @@ func _update_camera(delta: float) -> void:
 	var height := base_distance * (0.43 if camera_view_mode == 0 else 0.34) + speed_factor * 0.30
 	var pitch_offset := Vector3(0, sin(camera_pitch) * base_distance, 0)
 	var desired: Vector3 = target + orbit_offset + Vector3(0, height, 0) + pitch_offset
-	var follow_amount: float = 1.0 - exp(-delta * 7.0)
+	var follow_amount: float = 1.0 - exp(-delta * 5.5)
 	camera.global_position = camera.global_position.lerp(desired, follow_amount)
 	var desired_transform := camera.global_transform.looking_at(target, Vector3.UP)
 	camera.global_transform = camera.global_transform.interpolate_with(desired_transform, follow_amount)
