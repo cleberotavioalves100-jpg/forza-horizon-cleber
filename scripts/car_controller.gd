@@ -801,7 +801,9 @@ func _update_camera(delta: float) -> void:
 	var target: Vector3 = global_position + Vector3(0, 1.22, 0) - global_transform.basis.z * (2.2 + speed_factor)
 	var orbit := Basis(Vector3.UP, camera_yaw + _camera_curve_yaw + _reverse_camera_yaw)
 	var orbit_offset := orbit * Vector3(0, 0, base_distance + speed_factor * 0.55)
-	var height := base_distance * (0.43 if camera_view_mode == 0 else 0.34) + speed_factor * 0.30
+	var height := base_distance * (0.92 if camera_view_mode == 1 else 0.43) + speed_factor * 0.30
+	if camera_view_mode == 1:
+		orbit_offset = Basis(Vector3.UP, camera_yaw + _camera_curve_yaw + _reverse_camera_yaw) * Vector3(0, 0, base_distance * 0.28)
 	var pitch_offset := Vector3(0, sin(camera_pitch) * base_distance, 0)
 	var desired: Vector3 = target + orbit_offset + Vector3(0, height, 0) + pitch_offset
 	var follow_amount: float = 1.0 - exp(-delta * 5.5)
