@@ -24,6 +24,8 @@ var _engine_secondary_phase: float = 0.0
 var _engine_time: float = 0.0
 var _engine_start_timer: float = 1.35
 var _engine_start_envelope: float = 0.0
+var _audio_last_gear: int = 1
+var _shift_audio_envelope: float = 0.0
 var _reverse_camera_yaw: float = 0.0
 var _on_foot: bool = false
 var _parked_vehicle_transform: Transform3D
@@ -265,6 +267,28 @@ func _build_car_visuals() -> void:
 	_add_box(Vector3(1.72, 0.17, 0.18), Vector3(0, 0.40, -1.94), Color(0.07, 0.07, 0.08))
 	_add_box(Vector3(1.78, 0.19, 0.20), Vector3(0, 0.40, 1.96), Color(0.07, 0.07, 0.08))
 	_add_box(Vector3(1.52, 0.10, 0.16), Vector3(0, 0.31, 2.02), Color(0.025, 0.03, 0.035))
+	# Body kit esportivo compartilhado: para-choques esculpidos, splitter e difusor.
+	var fascia := StandardMaterial3D.new()
+	fascia.albedo_color = body_color.darkened(0.12)
+	fascia.metallic = 0.42
+	fascia.roughness = 0.24
+	_add_box(Vector3(1.82, 0.13, 0.10), Vector3(0, 0.48, -2.005), fascia)
+	_add_box(Vector3(1.92, 0.055, 0.30), Vector3(0, 0.285, -2.045), Color(0.018, 0.021, 0.026))
+	_add_box(Vector3(1.78, 0.10, 0.22), Vector3(0, 0.30, 2.00), Color(0.025, 0.029, 0.034))
+	for intake_x in [-0.68, 0.68]:
+		_add_box(Vector3(0.36, 0.16, 0.035), Vector3(intake_x, 0.53, -2.045), Color(0.012, 0.016, 0.020))
+		_add_box(Vector3(0.055, 0.12, 0.045), Vector3(intake_x, 0.53, -2.068), Color(0.30, 0.32, 0.34))
+	for fin_x in [-0.60, -0.30, 0.0, 0.30, 0.60]:
+		_add_box(Vector3(0.045, 0.12, 0.25), Vector3(fin_x, 0.245, 1.99), Color(0.08, 0.09, 0.10))
+	for side in [-1.0, 1.0]:
+		_add_box(Vector3(0.24, 0.09, 0.34), Vector3(side * 0.91, 0.37, -1.91), Color(0.025, 0.03, 0.035))
+		_add_box(Vector3(0.10, 0.10, 1.48), Vector3(side * 0.99, 0.34, 0.0), Color(0.035, 0.04, 0.045))
+	if selected_car == 10:
+		# Acabamento específico do Supra: splitter, canards e detalhes laranja.
+		_add_box(Vector3(1.98, 0.045, 0.34), Vector3(0, 0.25, -2.08), Color(0.012, 0.015, 0.019))
+		for side in [-1.0, 1.0]:
+			_add_box(Vector3(0.30, 0.045, 0.20), Vector3(side * 0.88, 0.34, -1.98), Color(0.95, 0.20, 0.025))
+			_add_box(Vector3(0.07, 0.10, 0.52), Vector3(side * 0.99, 0.56, 1.26), Color(0.95, 0.20, 0.025))
 	var exhaust_material := StandardMaterial3D.new()
 	exhaust_material.albedo_color = Color(0.58, 0.61, 0.65)
 	exhaust_material.metallic = 0.88
@@ -281,74 +305,11 @@ func _build_car_visuals() -> void:
 			_visual_root.add_child(pivot)
 			var rolling_node := Node3D.new()
 			pivot.add_child(rolling_node)
-			var wheel := MeshInstance3D.new()
-			var cylinder := CylinderMesh.new()
-			cylinder.top_radius = wheel_radius
-			cylinder.bottom_radius = wheel_radius
-			cylinder.height = 0.30
-			wheel.mesh = cylinder
-			wheel.rotation_degrees.z = 90
-			var rubber := StandardMaterial3D.new()
-			rubber.albedo_color = Color(0.025, 0.025, 0.03)
-			rubber.roughness = 0.95
-			wheel.material_override = rubber
-			rolling_node.add_child(wheel)
-			var hub := MeshInstance3D.new()
-			var hub_mesh := CylinderMesh.new()
-			hub_mesh.top_radius = wheel_radius * 0.48
-			hub_mesh.bottom_radius = wheel_radius * 0.48
-			hub_mesh.height = 0.315
-			hub.mesh = hub_mesh
-			hub.position.x = 0.015
-			hub.rotation_degrees.z = 90
-			var hub_mat := StandardMaterial3D.new()
-			hub_mat.albedo_color = Color(0.62, 0.65, 0.70)
-			hub_mat.metallic = 0.9
-			hub_mat.roughness = 0.18
-			hub.material_override = hub_mat
-			rolling_node.add_child(hub)
-			# Disco de freio e pinça visíveis atrás dos raios, com geometria econômica.
-			var brake_disc := MeshInstance3D.new()
-			var brake_disc_mesh := CylinderMesh.new()
-			brake_disc_mesh.top_radius = wheel_radius * 0.70
-			brake_disc_mesh.bottom_radius = wheel_radius * 0.70
-			brake_disc_mesh.height = 0.035
-			brake_disc.mesh = brake_disc_mesh
-			brake_disc.position.x = signf(x) * 0.125
-			brake_disc.rotation_degrees.z = 90
-			var brake_material := StandardMaterial3D.new()
-			brake_material.albedo_color = Color(0.34, 0.36, 0.38)
-			brake_material.metallic = 0.86
-			brake_material.roughness = 0.38
-			brake_disc.material_override = brake_material
-			rolling_node.add_child(brake_disc)
-			var caliper := MeshInstance3D.new()
-			var caliper_mesh := BoxMesh.new()
-			caliper_mesh.size = Vector3(0.10, wheel_radius * 0.52, 0.16)
-			caliper.mesh = caliper_mesh
-			caliper.position = Vector3(signf(x) * 0.17, -wheel_radius * 0.28, wheel_radius * 0.30)
-			var caliper_material := StandardMaterial3D.new()
-			caliper_material.albedo_color = Color(0.68, 0.12, 0.045)
-			caliper_material.roughness = 0.5
-			caliper.material_override = caliper_material
-			rolling_node.add_child(caliper)
-			# Raios metálicos simples deixam as rodas mais definidas sem usar texturas pesadas.
-			var spoke_material := StandardMaterial3D.new()
-			spoke_material.albedo_color = Color(0.72, 0.75, 0.79)
-			spoke_material.metallic = 0.92
-			spoke_material.roughness = 0.2
-			for spoke_index in range(5):
-				var angle := TAU * float(spoke_index) / 5.0
-				var spoke := MeshInstance3D.new()
-				var spoke_mesh := BoxMesh.new()
-				spoke_mesh.size = Vector3(0.045, wheel_radius * 0.68, 0.055)
-				spoke.mesh = spoke_mesh
-				spoke.position = Vector3(signf(x) * 0.17, cos(angle) * wheel_radius * 0.22, sin(angle) * wheel_radius * 0.22)
-				spoke.rotation.x = angle
-				spoke.material_override = spoke_material
-				rolling_node.add_child(spoke)
+			_build_detailed_wheel(rolling_node, wheel_radius, signf(x), z > 0.0)
 			_wheel_pivots.append(pivot)
 			_wheel_roll_nodes.append(rolling_node)
+	_add_widebody_arches(wheel_radius, paint)
+
 
 	for x in [-0.62, 0.62]:
 		_add_box(Vector3(0.32, 0.12, 0.045), Vector3(x, 0.72, -1.94), Color(1.0, 0.94, 0.76), true)
@@ -403,6 +364,137 @@ func _build_steering_wheel() -> void:
 	hub.rotation.x = PI * 0.5
 	hub.material_override = spoke_material
 	_steering_wheel.add_child(hub)
+
+
+func _build_detailed_wheel(parent: Node3D, radius: float, outward: float, rear_wheel: bool) -> void:
+	# Pneu toroidal, aro côncavo, disco, pinça e dez raios leves.
+	var tire_material := StandardMaterial3D.new()
+	tire_material.albedo_color = Color(0.018, 0.019, 0.022)
+	tire_material.roughness = 0.96
+	var tire := MeshInstance3D.new()
+	var tire_mesh := TorusMesh.new()
+	tire_mesh.inner_radius = radius * 0.70
+	tire_mesh.outer_radius = radius
+	tire_mesh.rings = 40
+	tire_mesh.ring_segments = 12
+	tire.mesh = tire_mesh
+	tire.rotation_degrees.z = 90
+	tire.material_override = tire_material
+	parent.add_child(tire)
+
+	var disc_material := StandardMaterial3D.new()
+	disc_material.albedo_color = Color(0.31, 0.34, 0.37)
+	disc_material.metallic = 0.88
+	disc_material.roughness = 0.34
+	var disc := MeshInstance3D.new()
+	var disc_mesh := CylinderMesh.new()
+	disc_mesh.top_radius = radius * 0.70
+	disc_mesh.bottom_radius = radius * 0.70
+	disc_mesh.height = 0.045
+	disc.mesh = disc_mesh
+	disc.position.x = outward * 0.075
+	disc.rotation_degrees.z = 90
+	disc.material_override = disc_material
+	parent.add_child(disc)
+
+	var rim_base_material := StandardMaterial3D.new()
+	rim_base_material.albedo_color = Color(0.035, 0.043, 0.052)
+	rim_base_material.metallic = 0.78
+	rim_base_material.roughness = 0.25
+	var rim_base := MeshInstance3D.new()
+	var rim_base_mesh := CylinderMesh.new()
+	rim_base_mesh.top_radius = radius * 0.66
+	rim_base_mesh.bottom_radius = radius * 0.66
+	rim_base_mesh.height = 0.13
+	rim_base.mesh = rim_base_mesh
+	rim_base.position.x = outward * 0.105
+	rim_base.rotation_degrees.z = 90
+	rim_base.material_override = rim_base_material
+	parent.add_child(rim_base)
+
+	var alloy_material := StandardMaterial3D.new()
+	alloy_material.albedo_color = Color(0.68, 0.72, 0.77)
+	alloy_material.metallic = 0.94
+	alloy_material.roughness = 0.19
+	var rim_ring := MeshInstance3D.new()
+	var rim_ring_mesh := TorusMesh.new()
+	rim_ring_mesh.inner_radius = radius * 0.43
+	rim_ring_mesh.outer_radius = radius * 0.68
+	rim_ring_mesh.rings = 36
+	rim_ring_mesh.ring_segments = 10
+	rim_ring.mesh = rim_ring_mesh
+	rim_ring.position.x = outward * 0.17
+	rim_ring.rotation_degrees.z = 90
+	rim_ring.material_override = alloy_material
+	parent.add_child(rim_ring)
+
+	var spoke_count := 10 if rear_wheel else 8
+	for spoke_index in range(spoke_count):
+		var angle := TAU * float(spoke_index) / float(spoke_count)
+		var spoke := MeshInstance3D.new()
+		var spoke_mesh := BoxMesh.new()
+		spoke_mesh.size = Vector3(0.045, radius * 0.62, 0.052)
+		spoke.mesh = spoke_mesh
+		spoke.position = Vector3(outward * 0.18, cos(angle) * radius * 0.30, sin(angle) * radius * 0.30)
+		spoke.rotation.x = angle
+		spoke.material_override = alloy_material
+		parent.add_child(spoke)
+
+	var hub := MeshInstance3D.new()
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = radius * 0.19
+	hub_mesh.bottom_radius = radius * 0.19
+	hub_mesh.height = 0.18
+	hub.mesh = hub_mesh
+	hub.position.x = outward * 0.18
+	hub.rotation_degrees.z = 90
+	hub.material_override = alloy_material
+	parent.add_child(hub)
+
+	var bolt_material := StandardMaterial3D.new()
+	bolt_material.albedo_color = Color(0.83, 0.85, 0.88)
+	bolt_material.metallic = 0.9
+	for bolt_index in range(5):
+		var angle := TAU * float(bolt_index) / 5.0
+		var bolt := MeshInstance3D.new()
+		var bolt_mesh := SphereMesh.new()
+		bolt_mesh.radius = 0.022
+		bolt_mesh.height = 0.044
+		bolt.mesh = bolt_mesh
+		bolt.scale = Vector3(0.8, 0.8, 0.8)
+		bolt.position = Vector3(outward * 0.205, cos(angle) * radius * 0.25, sin(angle) * radius * 0.25)
+		bolt.material_override = bolt_material
+		parent.add_child(bolt)
+
+	var caliper_material := StandardMaterial3D.new()
+	caliper_material.albedo_color = Color(0.72, 0.095, 0.035)
+	caliper_material.roughness = 0.46
+	var caliper := MeshInstance3D.new()
+	var caliper_mesh := BoxMesh.new()
+	caliper_mesh.size = Vector3(0.11, radius * 0.38, 0.12)
+	caliper.mesh = caliper_mesh
+	caliper.position = Vector3(outward * 0.14, -radius * 0.24, radius * 0.43)
+	caliper.material_override = caliper_material
+	parent.add_child(caliper)
+
+
+func _add_widebody_arches(radius: float, paint: Material) -> void:
+	# Segmentos arredondados sobre cada roda formam alargadores sem texturas pesadas.
+	for side in [-1.0, 1.0]:
+		for wheel_z in [-1.25, 1.25]:
+			for segment in range(9):
+				var angle := PI * float(segment) / 8.0
+				var flare := MeshInstance3D.new()
+				var flare_mesh := SphereMesh.new()
+				flare_mesh.radius = 1.0
+				flare_mesh.height = 2.0
+				flare.mesh = flare_mesh
+				var arch_radius := radius * 1.13
+				flare.position = Vector3(side * 1.015, radius + sin(angle) * arch_radius, wheel_z + cos(angle) * arch_radius)
+				flare.scale = Vector3(0.052, 0.067, 0.105)
+				flare.rotation.x = angle
+				flare.material_override = paint
+				_visual_root.add_child(flare)
 
 
 func _add_realism_details() -> void:
@@ -947,51 +1039,81 @@ func _update_engine_audio(delta: float) -> void:
 	var frames: int = _engine_playback.get_frames_available()
 	var rpm_factor: float = clampf(float(engine_rpm_value - 850) / 7650.0, 0.0, 1.0)
 	var throttle_input: float = Input.get_action_strength("accelerate")
-	# Cada carro tem uma assinatura sonora própria, gerada em tempo real.
-	var frequency: float = 34.0 + rpm_factor * 150.0 + throttle_input * 24.0
+	var frequency: float = 30.0 + rpm_factor * 172.0 + throttle_input * 25.0
 	_engine_start_timer = maxf(0.0, _engine_start_timer - delta)
 	_engine_start_envelope = move_toward(_engine_start_envelope, 1.0, delta * 0.9)
-	var amplitude: float = (0.022 + rpm_factor * 0.082 + throttle_input * 0.045) * 1.45
+	var amplitude: float = (0.025 + rpm_factor * 0.085 + throttle_input * 0.048) * 1.35
 	if _engine_start_timer > 0.0:
 		var start_progress := 1.0 - (_engine_start_timer / 1.35)
-		frequency = lerpf(72.0, frequency, clampf(start_progress * 1.6, 0.0, 1.0))
-		amplitude *= 0.35 + 0.65 * start_progress
+		frequency = lerpf(66.0, frequency, clampf(start_progress * 1.6, 0.0, 1.0))
+		amplitude *= 0.32 + 0.68 * start_progress
 	else:
 		amplitude *= _engine_start_envelope
-	if _rev_limiter_active:
-		var limiter_cut := 1.0 if fmod(_engine_time * 13.0, 1.0) < 0.56 else 0.22
-		amplitude *= limiter_cut
-		frequency *= 0.94 if limiter_cut < 0.5 else 1.02
-	var fundamental_mix: float = 0.72
-	var harmonic_mix: float = 0.20
-	var low_mix: float = 0.08
-	var extra_tone: float = 0.0
-	var extra_mix: float = 0.0
+
+	# Perfis sintetizados diferentes por família de motor.
+	var fundamental_mix := 0.48
+	var second_mix := 0.25
+	var third_mix := 0.13
+	var fourth_mix := 0.07
+	var low_mix := 0.07
+	var intake_tone := 0.0
+	var intake_mix := 0.0
 	match selected_car:
-		10: # Supra MK4: motor mais agudo e assobio dos dois turbos.
-			frequency *= 1.16
-			fundamental_mix = 0.56
-			harmonic_mix = 0.24
-			extra_tone = 520.0 + rpm_factor * 950.0 + throttle_input * 700.0
-			extra_mix = 0.18
-		11: # Charger: ronco grave de V8 com o zumbido do blower.
-			frequency *= 0.72
-			fundamental_mix = 0.62
-			harmonic_mix = 0.32
-			low_mix = 0.12
-			extra_tone = 180.0 + rpm_factor * 430.0 + throttle_input * 320.0
-			extra_mix = 0.13
-		1, 4, 6, 8:
-			frequency *= 0.84
-			low_mix = 0.14
-		2, 3, 5, 7, 9:
-			frequency *= 1.08
-			harmonic_mix = 0.25
+		10: # Supra: seis cilindros em linha, giro alto e assobio de turbo.
+			frequency *= 1.12
+			fundamental_mix = 0.43
+			second_mix = 0.24
+			third_mix = 0.18
+			fourth_mix = 0.10
+			low_mix = 0.035
+			intake_tone = 560.0 + rpm_factor * 1050.0 + throttle_input * 620.0
+			intake_mix = 0.105
+		11: # V8: grave, pulsos mais fortes e blower.
+			frequency *= 0.70
+			fundamental_mix = 0.48
+			second_mix = 0.30
+			third_mix = 0.16
+			fourth_mix = 0.04
+			low_mix = 0.19
+			intake_tone = 145.0 + rpm_factor * 360.0 + throttle_input * 250.0
+			intake_mix = 0.12
+		1, 4, 6, 8, 14, 17, 21, 24:
+			frequency *= 0.79
+			fundamental_mix = 0.54
+			second_mix = 0.28
+			third_mix = 0.12
+			low_mix = 0.17
+		2, 3, 5, 7, 9, 13, 15, 18, 25, 27:
+			frequency *= 1.09
+			fundamental_mix = 0.43
+			second_mix = 0.25
+			third_mix = 0.19
+			fourth_mix = 0.09
+			low_mix = 0.04
+
+	# Troca de marcha produz uma pequena queda/estalo, sem interromper o motor.
+	if current_gear != _audio_last_gear:
+		_audio_last_gear = current_gear
+		_shift_audio_envelope = 1.0
+	_shift_audio_envelope = move_toward(_shift_audio_envelope, 0.0, delta * 4.8)
+
+	var limiter_cut := 1.0
+	if _rev_limiter_active:
+		limiter_cut = 0.22 if fmod(_engine_time * 13.0, 1.0) < 0.44 else 1.0
+		frequency *= 0.96 if limiter_cut < 0.5 else 1.015
+		amplitude *= limiter_cut
+
 	for i in range(frames):
-		var wave: float = sin(_engine_phase) * fundamental_mix + sin(_engine_phase * 2.03) * harmonic_mix + sin(_engine_phase * 0.5) * low_mix
-		if extra_mix > 0.0:
-			wave += sin(_engine_secondary_phase) * extra_mix
-		var sample: float = wave * amplitude
+		var fundamental := sin(_engine_phase)
+		var second_harmonic := sin(_engine_phase * 2.01)
+		var third_harmonic := sin(_engine_phase * 3.02)
+		var fourth_harmonic := sin(_engine_phase * 4.04)
+		var crank_pulse := 0.82 + 0.18 * sin(_engine_phase * 0.5)
+		var wave := (fundamental * fundamental_mix + second_harmonic * second_mix + third_harmonic * third_mix + fourth_harmonic * fourth_mix + sin(_engine_phase * 0.5) * low_mix) * crank_pulse
+		if intake_mix > 0.0:
+			wave += sin(_engine_secondary_phase) * intake_mix
+		var shift_pop := sin(_engine_phase * 3.7) * _shift_audio_envelope * 0.16
+		var sample := clampf((wave + shift_pop) * amplitude, -0.95, 0.95)
 		_engine_playback.push_frame(Vector2(sample, sample))
 		_engine_phase = fmod(_engine_phase + TAU * frequency / 22050.0, TAU)
-		_engine_secondary_phase = fmod(_engine_secondary_phase + TAU * extra_tone / 22050.0, TAU)
+		_engine_secondary_phase = fmod(_engine_secondary_phase + TAU * intake_tone / 22050.0, TAU)
