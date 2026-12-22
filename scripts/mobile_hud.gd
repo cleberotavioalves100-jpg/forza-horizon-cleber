@@ -738,10 +738,24 @@ func _build_garage() -> void:
 	add_child(garage_panel)
 	var layout := VBoxContainer.new()
 	garage_panel.add_child(layout)
+	var header_row := HBoxContainer.new()
+	header_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_child(header_row)
 	var heading := Label.new()
 	heading.text = "GARAGEM 3D  •  ESCOLHA SEU CARRO"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	layout.add_child(heading)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	heading.add_theme_font_size_override("font_size", 17)
+	header_row.add_child(heading)
+	var top_close_button := Button.new()
+	top_close_button.name = "GarageCloseTop"
+	top_close_button.text = "✕ FECHAR"
+	top_close_button.custom_minimum_size = Vector2(104, 42)
+	top_close_button.focus_mode = Control.FOCUS_ALL
+	top_close_button.pressed.connect(_close_garage)
+	header_row.add_child(top_close_button)
 	var hint := Label.new()
 	hint.text = "Cartões de carros • selecione para ver o modelo 3D"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1069,9 +1083,20 @@ func _apply_settings() -> void:
 	_back_to_menu()
 
 func _reset_all_missions() -> void:
+	# Reinicia o progresso da carreira, mas preserva idioma e demais configurações.
 	var mission_manager := get_tree().current_scene.get_node_or_null("MissionManager")
 	if mission_manager != null and mission_manager.has_method("reset_missions"):
 		mission_manager.call("reset_missions")
+	Localization.reset_progress_money()
+	_garage_owned.resize(30)
+	for i in range(30):
+		_garage_owned[i] = (i == 0)
+	_save_garage_ownership()
+	_garage_selected_car = 0
+	_garage_original_car = 0
+	if car != null and car.has_method("set_car_style"):
+		car.call("set_car_style", 0)
+	_update_money_label()
 	_resume_game()
 
 func _quit_game() -> void:
