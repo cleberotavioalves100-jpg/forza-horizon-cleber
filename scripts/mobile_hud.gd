@@ -361,18 +361,19 @@ func _build_hud() -> void:
 
 	if _is_mobile_platform:
 		# Direção e entrar/sair no lado esquerdo; pedais e câmbio à direita.
-		var steer_left_button := _add_hold_button("◀", "steer_left", Vector2(16, -88), Vector2(66, 66), true)
-		var steer_right_button := _add_hold_button("▶", "steer_right", Vector2(92, -88), Vector2(66, 66), true)
-		var brake_button := _add_hold_button("FREIO", "brake", Vector2(-132, -82), Vector2(62, 58), false)
-		var accelerate_button := _add_hold_button("ACEL.", "accelerate", Vector2(-64, -82), Vector2(62, 58), false)
-		var enter_exit_button := _add_hold_button("ENTRAR / SAIR", "enter_exit_vehicle", Vector2(16, -158), Vector2(132, 48), true)
+		var steer_left_button := _add_hold_button("◀", "steer_left", Vector2(16, -92), Vector2(72, 72), true)
+		var steer_right_button := _add_hold_button("▶", "steer_right", Vector2(98, -92), Vector2(72, 72), true)
+		var brake_button := _add_hold_button("FREIO", "brake", Vector2(-146, -88), Vector2(68, 64), false)
+		var accelerate_button := _add_hold_button("ACEL.", "accelerate", Vector2(-72, -88), Vector2(68, 64), false)
+		var enter_exit_button := _add_hold_button("ENTRAR / SAIR", "enter_exit_vehicle", Vector2(16, -166), Vector2(146, 56), true)
+		enter_exit_button.add_theme_font_size_override("font_size", 16)
 		for item in [[steer_left_button, "steer_left"], [steer_right_button, "steer_right"], [brake_button, "brake"], [accelerate_button, "accelerate"], [enter_exit_button, "enter_exit"]]:
 			_register_movable_control(item[0], item[1])
 		var camera_reset_button := Button.new()
 		camera_reset_button.name = "ResetCameraButton"
 		camera_reset_button.text = "CAM"
-		camera_reset_button.position = Vector2(-64, -148)
-		camera_reset_button.size = Vector2(58, 48)
+		camera_reset_button.position = Vector2(-68, -154)
+		camera_reset_button.size = Vector2(64, 52)
 		camera_reset_button.anchor_left = 1.0
 		camera_reset_button.anchor_right = 1.0
 		camera_reset_button.anchor_top = 1.0
@@ -386,8 +387,8 @@ func _build_hud() -> void:
 		var camera_view_button := Button.new()
 		camera_view_button.name = "CameraViewButton"
 		camera_view_button.text = "VISÃO"
-		camera_view_button.position = Vector2(-64, -204)
-		camera_view_button.size = Vector2(58, 44)
+		camera_view_button.position = Vector2(-68, -214)
+		camera_view_button.size = Vector2(64, 48)
 		camera_view_button.anchor_left = 1.0
 		camera_view_button.anchor_right = 1.0
 		camera_view_button.anchor_top = 1.0
@@ -401,8 +402,8 @@ func _build_hud() -> void:
 		var camera_lock_button := Button.new()
 		camera_lock_button.name = "CameraLockButton"
 		camera_lock_button.text = "TRAVAR CAM"
-		camera_lock_button.position = Vector2(-132, -204)
-		camera_lock_button.size = Vector2(126, 44)
+		camera_lock_button.position = Vector2(-146, -214)
+		camera_lock_button.size = Vector2(140, 48)
 		camera_lock_button.anchor_left = 1.0
 		camera_lock_button.anchor_right = 1.0
 		camera_lock_button.anchor_top = 1.0
@@ -413,8 +414,8 @@ func _build_hud() -> void:
 		camera_lock_button.pressed.connect(_toggle_camera_lock.bind(camera_lock_button))
 		add_child(camera_lock_button)
 		_register_movable_control(camera_lock_button, "camera_lock")
-		var gear_down_button := _add_hold_button("− MARCHA", "shift_down", Vector2(-132, -260), Vector2(88, 46), false)
-		var gear_up_button := _add_hold_button("+ MARCHA", "shift_up", Vector2(-36, -260), Vector2(88, 46), false)
+		var gear_down_button := _add_hold_button("− MARCHA", "shift_down", Vector2(-146, -270), Vector2(96, 50), false)
+		var gear_up_button := _add_hold_button("+ MARCHA", "shift_up", Vector2(-42, -270), Vector2(96, 50), false)
 		_register_movable_control(gear_down_button, "gear_down")
 		_register_movable_control(gear_up_button, "gear_up")
 		var edit_controls_button := Button.new()
