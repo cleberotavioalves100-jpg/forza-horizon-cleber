@@ -52,6 +52,9 @@ var _wheel_pivots: Array[Node3D] = []
 var _wheel_roll_nodes: Array[Node3D] = []
 var _wheel_roll: float = 0.0
 var _steering_wheel: Node3D
+var _footstep_player: AudioStreamPlayer
+var _footstep_timer: float = 0.0
+var _footstep_rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
@@ -61,6 +64,8 @@ func _ready() -> void:
 	_build_camera()
 	_build_engine_audio()
 	_build_horn_audio()
+	_build_footstep_audio()
+	_footstep_rng.randomize()
 
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("enter_exit_vehicle"):
@@ -651,6 +656,7 @@ func _update_on_foot(delta: float) -> void:
 	if _driver_avatar != null and direction.length() > 0.1:
 		_driver_avatar.rotation.y = atan2(direction.x, direction.z)
 	_update_camera(delta)
+	_update_footsteps(delta, input_dir.length() > 0.12)
 
 func _setup_gamepad_controls() -> void:
 	# Mapeamento padrão para controles USB compatíveis com o layout PlayStation.
@@ -721,12 +727,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_last_dpad_left_ms = now_ms
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+	if event is InputEventScreenDrag and _on_foot and event.position.x < get_viewport().get_visible_rect().size.x * 0.58 and not camera_control_locked:
+		_camera_yaw_target -= event.relative.x * 0.006
+		_camera_pitch_target = clampf(_camera_pitch_target - event.relative.y * 0.004, -0.65, 0.65)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		_mouse_camera_active = event.pressed
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if _mouse_camera_active else Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseMotion and _mouse_camera_active and not camera_control_locked:
 		_camera_yaw_target -= event.relative.x * 0.004
-		_camera_pitch_target = clampf(_camera_pitch_target - event.relative.y * 0.003, -0.22, 0.62)
+		_camera_pitch_target = clampf(_camera_pitch_target - event.relative.y * 0.003, -0.65, 0.65)
 
 func _update_camera_input(delta: float) -> void:
 	if Input.is_action_just_pressed(_camera_toggle_joy_action):
@@ -761,22 +770,32 @@ func _update_camera(delta: float) -> void:
 	camera_yaw = lerp_angle(camera_yaw, _camera_yaw_target, input_smoothing)
 	camera_pitch = lerpf(camera_pitch, _camera_pitch_target, input_smoothing)
 	if _on_foot:
-		var foot_target := global_position + Vector3(0, 1.15, 0)
-		var foot_offset := Basis(Vector3.UP, camera_yaw) * Vector3(0, 2.2, 4.0)
-		camera.global_position = camera.global_position.lerp(foot_target + foot_offset, clampf(delta * 6.0, 0.0, 1.0))
-		camera.look_at(foot_target, Vector3.UP)
+		var foot_target := global_position + Vector3(0, 1.52, 0)
+		if camera_view_mode == 2:
+			var first_person_basis := Basis(Vector3.UP, camera_yaw) * Basis(Vector3.RIGHT, camera_pitch)
+			var first_person_transform := Transform3D(first_person_basis, foot_target)
+			camera.global_transform = camera.global_transform.interpolate_with(first_person_transform, clampf(delta * 12.0, 0.0, 1.0))
+		else:
+			var foot_offset := Basis(Vector3.UP, camera_yaw) * Vector3(0, 2.2, 4.0)
+			camera.global_position = camera.global_position.lerp(foot_target + foot_offset, clampf(delta * 6.0, 0.0, 1.0))
+			camera.look_at(global_position + Vector3(0, 1.15, 0), Vector3.UP)
 		return
 	var speed_factor: float = clampf(abs(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
-	if not camera_control_locked and not _on_foot:
+	if camera_control_locked:
+		_camera_yaw_target = global_rotation.y
+		_camera_curve_yaw = lerpf(_camera_curve_yaw, 0.0, clampf(delta * 5.0, 0.0, 1.0))
+	else:
 		var steering_for_camera: float = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
 		var curve_target: float = -steering_for_camera * clampf(speed_factor, 0.0, 1.0) * 0.30
 		_camera_curve_yaw = lerpf(_camera_curve_yaw, curve_target, clampf(delta * 2.8, 0.0, 1.0))
 	camera.fov = lerpf(camera.fov, 76.0 + speed_factor * 1.5, clampf(delta * 2.0, 0.0, 1.0))
-	if camera_view_mode == 1:
-		# Câmera de primeira pessoa dentro da cabine, olhando pelo para-brisa.
+	if camera_view_mode == 2:
+		# Primeira pessoa dentro da cabine.
 		camera.global_transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 1.46, 0.38))
 		return
 	var base_distance: float = [4.2, 5.8, 7.4][camera_distance_mode]
+	if camera_view_mode == 1:
+		base_distance = 7.4
 	var reverse_target_yaw: float = PI if speed < -0.5 else 0.0
 	_reverse_camera_yaw = lerp_angle(_reverse_camera_yaw, reverse_target_yaw, clampf(delta * 4.5, 0.0, 1.0))
 	var target: Vector3 = global_position + Vector3(0, 1.22, 0) - global_transform.basis.z * (2.2 + speed_factor)
@@ -822,7 +841,10 @@ func toggle_camera_control_lock() -> bool:
 	return camera_control_locked
 
 func toggle_camera_view() -> void:
-	camera_view_mode = (camera_view_mode + 1) % 2
+	if _on_foot:
+		camera_view_mode = 2 if camera_view_mode != 2 else 0
+	else:
+		camera_view_mode = (camera_view_mode + 1) % 3
 
 func reset_camera_position() -> void:
 	camera_yaw = 0.0
@@ -848,6 +870,47 @@ func _build_engine_audio() -> void:
 	_engine_player.play()
 	_engine_playback = _engine_player.get_stream_playback() as AudioStreamGeneratorPlayback
 
+
+
+func _build_footstep_audio() -> void:
+	_footstep_player = AudioStreamPlayer.new()
+	_footstep_player.name = "FootstepSound"
+	_footstep_player.volume_db = -4.0
+	add_child(_footstep_player)
+
+func _update_footsteps(delta: float, is_walking: bool) -> void:
+	if not _on_foot or not is_walking or not is_on_floor():
+		_footstep_timer = 0.0
+		return
+	_footstep_timer -= delta
+	if _footstep_timer <= 0.0:
+		_footstep_timer = 0.43
+		_play_footstep()
+
+func _play_footstep() -> void:
+	if _footstep_player == null:
+		return
+	var on_road := (absf(global_position.x) < 17.0 and absf(global_position.z) < 220.0) or (absf(global_position.z + 205.0) < 15.0 and absf(global_position.x) < 125.0) or ((absf(global_position.x - 108.0) < 15.0 or absf(global_position.x + 108.0) < 15.0) and global_position.z < -185.0)
+	var sample_rate := 22050
+	var sample_count := 3000 if on_road else 3600
+	var bytes := PackedByteArray()
+	bytes.resize(sample_count * 2)
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var envelope := exp(-t * (25.0 if on_road else 18.0))
+		var noise := _footstep_rng.randf_range(-1.0, 1.0)
+		var thump := sin(TAU * (105.0 if on_road else 72.0) * t) * (0.34 if on_road else 0.48)
+		var grit := noise * (0.12 if on_road else 0.30)
+		var sample_value := clampf((thump + grit) * envelope, -1.0, 1.0)
+		var packed := int(sample_value * 32767.0)
+		bytes.encode_s16(i * 2, packed)
+	var step_stream := AudioStreamWAV.new()
+	step_stream.format = AudioStreamWAV.FORMAT_16_BITS
+	step_stream.mix_rate = sample_rate
+	step_stream.stereo = false
+	step_stream.data = bytes
+	_footstep_player.stream = step_stream
+	_footstep_player.play()
 
 func _build_horn_audio() -> void:
 	_horn_player = AudioStreamPlayer.new()
