@@ -379,6 +379,7 @@ func _build_detailed_wheel(parent: Node3D, radius: float, outward: float, rear_w
 	tire_mesh.ring_segments = 12
 	tire.mesh = tire_mesh
 	tire.rotation_degrees.z = 90
+	tire.scale = Vector3(1.0, 1.18 if rear_wheel else 1.0, 1.0)
 	tire.material_override = tire_material
 	parent.add_child(tire)
 
@@ -392,6 +393,7 @@ func _build_detailed_wheel(parent: Node3D, radius: float, outward: float, rear_w
 	disc_mesh.bottom_radius = radius * 0.70
 	disc_mesh.height = 0.045
 	disc.mesh = disc_mesh
+	disc.scale = Vector3(1.0, 1.12 if rear_wheel else 1.0, 1.0)
 	disc.position.x = outward * 0.075
 	disc.rotation_degrees.z = 90
 	disc.material_override = disc_material
@@ -403,10 +405,11 @@ func _build_detailed_wheel(parent: Node3D, radius: float, outward: float, rear_w
 	rim_base_material.roughness = 0.25
 	var rim_base := MeshInstance3D.new()
 	var rim_base_mesh := CylinderMesh.new()
-	rim_base_mesh.top_radius = radius * 0.66
-	rim_base_mesh.bottom_radius = radius * 0.66
+	rim_base_mesh.top_radius = radius * 0.31
+	rim_base_mesh.bottom_radius = radius * 0.31
 	rim_base_mesh.height = 0.13
 	rim_base.mesh = rim_base_mesh
+	rim_base.scale = Vector3(1.0, 1.12 if rear_wheel else 1.0, 1.0)
 	rim_base.position.x = outward * 0.105
 	rim_base.rotation_degrees.z = 90
 	rim_base.material_override = rim_base_material
@@ -425,6 +428,7 @@ func _build_detailed_wheel(parent: Node3D, radius: float, outward: float, rear_w
 	rim_ring.mesh = rim_ring_mesh
 	rim_ring.position.x = outward * 0.17
 	rim_ring.rotation_degrees.z = 90
+	rim_ring.scale = Vector3(1.0, 1.12 if rear_wheel else 1.0, 1.0)
 	rim_ring.material_override = alloy_material
 	parent.add_child(rim_ring)
 
