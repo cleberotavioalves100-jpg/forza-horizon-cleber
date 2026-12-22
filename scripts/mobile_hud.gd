@@ -373,6 +373,10 @@ func _build_hud() -> void:
 		camera_reset_button.text = "CAM"
 		camera_reset_button.position = Vector2(-64, -148)
 		camera_reset_button.size = Vector2(58, 48)
+		camera_reset_button.anchor_left = 1.0
+		camera_reset_button.anchor_right = 1.0
+		camera_reset_button.anchor_top = 1.0
+		camera_reset_button.anchor_bottom = 1.0
 		_style_circle_button(camera_reset_button)
 		camera_reset_button.add_theme_font_size_override("font_size", 13)
 		camera_reset_button.tooltip_text = "Centralizar câmera"
@@ -384,6 +388,10 @@ func _build_hud() -> void:
 		camera_view_button.text = "VISÃO"
 		camera_view_button.position = Vector2(-64, -204)
 		camera_view_button.size = Vector2(58, 44)
+		camera_view_button.anchor_left = 1.0
+		camera_view_button.anchor_right = 1.0
+		camera_view_button.anchor_top = 1.0
+		camera_view_button.anchor_bottom = 1.0
 		_style_circle_button(camera_view_button)
 		camera_view_button.add_theme_font_size_override("font_size", 11)
 		camera_view_button.tooltip_text = "Alternar câmera externa / interna"
@@ -395,6 +403,10 @@ func _build_hud() -> void:
 		camera_lock_button.text = "TRAVAR CAM"
 		camera_lock_button.position = Vector2(-132, -204)
 		camera_lock_button.size = Vector2(126, 44)
+		camera_lock_button.anchor_left = 1.0
+		camera_lock_button.anchor_right = 1.0
+		camera_lock_button.anchor_top = 1.0
+		camera_lock_button.anchor_bottom = 1.0
 		_style_circle_button(camera_lock_button)
 		camera_lock_button.add_theme_font_size_override("font_size", 11)
 		camera_lock_button.tooltip_text = "Ativar ou liberar movimento manual da câmera"
