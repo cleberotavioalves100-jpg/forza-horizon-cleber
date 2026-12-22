@@ -109,6 +109,7 @@ var _control_layout_config := ConfigFile.new()
 var _control_layout_path: String = "user://mobile_controls.cfg"
 var _garage_preview_root: Node3D
 var _edit_controls_button: Button
+var _on_foot_reticle: Label
 var _menu_music_player: AudioStreamPlayer
 var _menu_music_playback: AudioStreamGeneratorPlayback
 var _menu_music_sample_index: int = 0
@@ -140,6 +141,8 @@ func set_car(value: CharacterBody3D) -> void:
 	# Title screen stays responsive while gameplay is paused.
 func _process(delta: float) -> void:
 	_update_menu_music()
+	if _on_foot_reticle != null and car != null:
+		_on_foot_reticle.visible = bool(car.get("_on_foot")) and int(car.get("camera_view_mode")) == 2
 	if _title_screen and title_panel != null:
 		_title_pulse_time += delta
 		var title_label := title_panel.find_child("HorizonTitle", true, false) as Label
@@ -380,8 +383,8 @@ func _build_hud() -> void:
 		camera_reset_button.anchor_bottom = 1.0
 		_style_circle_button(camera_reset_button)
 		camera_reset_button.add_theme_font_size_override("font_size", 13)
-		camera_reset_button.tooltip_text = "Centralizar câmera"
-		camera_reset_button.pressed.connect(_reset_camera_position)
+		camera_reset_button.tooltip_text = "Alternar câmera: normal, superior e primeira pessoa"
+		camera_reset_button.pressed.connect(_toggle_camera_view)
 		add_child(camera_reset_button)
 		_register_movable_control(camera_reset_button, "camera_reset")
 		var camera_view_button := Button.new()
@@ -398,10 +401,10 @@ func _build_hud() -> void:
 		camera_view_button.tooltip_text = "Alternar câmera externa / interna"
 		camera_view_button.pressed.connect(_toggle_camera_view)
 		add_child(camera_view_button)
-		_register_movable_control(camera_view_button, "camera_view")
+		camera_view_button.visible = false
 		var camera_lock_button := Button.new()
 		camera_lock_button.name = "CameraLockButton"
-		camera_lock_button.text = "TRAVAR CAM"
+		camera_lock_button.text = "SEGUIR CAM"
 		camera_lock_button.position = Vector2(-146, -214)
 		camera_lock_button.size = Vector2(140, 48)
 		camera_lock_button.anchor_left = 1.0
@@ -410,10 +413,27 @@ func _build_hud() -> void:
 		camera_lock_button.anchor_bottom = 1.0
 		_style_circle_button(camera_lock_button)
 		camera_lock_button.add_theme_font_size_override("font_size", 11)
-		camera_lock_button.tooltip_text = "Ativar ou liberar movimento manual da câmera"
+		camera_lock_button.tooltip_text = "Seguir a traseira do carro suavemente nas curvas e na ré"
 		camera_lock_button.pressed.connect(_toggle_camera_lock.bind(camera_lock_button))
 		add_child(camera_lock_button)
 		_register_movable_control(camera_lock_button, "camera_lock")
+		_on_foot_reticle = Label.new()
+		_on_foot_reticle.name = "OnFootFirstPersonReticle"
+		_on_foot_reticle.text = "⌄"
+		_on_foot_reticle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_on_foot_reticle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_on_foot_reticle.anchor_left = 0.5
+		_on_foot_reticle.anchor_right = 0.5
+		_on_foot_reticle.anchor_top = 0.5
+		_on_foot_reticle.anchor_bottom = 0.5
+		_on_foot_reticle.offset_left = -8
+		_on_foot_reticle.offset_right = 8
+		_on_foot_reticle.offset_top = -9
+		_on_foot_reticle.offset_bottom = 9
+		_on_foot_reticle.add_theme_font_size_override("font_size", 12)
+		_on_foot_reticle.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0, 0.82))
+		_on_foot_reticle.visible = false
+		add_child(_on_foot_reticle)
 		var gear_down_button := _add_hold_button("− MARCHA", "shift_down", Vector2(-146, -270), Vector2(96, 50), false)
 		var gear_up_button := _add_hold_button("+ MARCHA", "shift_up", Vector2(-42, -270), Vector2(96, 50), false)
 		_register_movable_control(gear_down_button, "gear_down")
@@ -1263,7 +1283,7 @@ func _toggle_camera_lock(button: Button) -> void:
 	if car == null or not car.has_method("toggle_camera_control_lock"):
 		return
 	var locked: bool = bool(car.call("toggle_camera_control_lock"))
-	button.text = "CAM TRAVADA" if locked else "TRAVAR CAM"
+	button.text = "SEGUIR CAM" if locked else "CAM LIVRE"
 
 var _active_mobile_actions: Array[String] = []
 const MAX_SIMULTANEOUS_MOBILE_BUTTONS: int = 4
